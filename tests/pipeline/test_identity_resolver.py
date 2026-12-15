@@ -197,3 +197,19 @@ def test_a_corrupt_log_does_not_stop_startup(kaya, tmp_path):
     (logs / "bad.jsonl").write_text("{not json", encoding="utf-8")
 
     assert kaya.unresolved_senders(logs) == {"Ricardo": 1}
+
+
+def test_a_name_the_export_cut_short_resolves(tmp_path: Path) -> None:
+    """The chat export truncates long display names: "Ricardo Alber" is the
+    member whose alias is "ricardo alberto". A prefix counts only when it is
+    multi-word, long enough, and starts exactly one member's alias."""
+    path = tmp_path / "members.json"
+    path.write_text(json.dumps([
+        {"name": "Ricky", "aliases": ["ricky", "ricardo alberto"]},
+        {"name": "Romano", "aliases": ["romano", "ricardo romano"]},
+    ]), encoding="utf-8")
+    resolver = SenderResolver(path)
+    assert resolver.resolve("Ricardo Alber") == "Ricky"
+    assert resolver.resolve("Ricardo") == "Ricardo"
+    assert resolver.resolve("Ricardo ") == "Ricardo "
+    assert resolver.resolve("Ric Al") == "Ric Al"
