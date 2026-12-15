@@ -529,3 +529,27 @@ def test_a_poll_must_be_asked_for_by_name():
         assert router.asks_for_poll(message), message
     for message in ("vamos votar?", "votem lá", "kaya ajuda-nos a decidir", "qual preferem?"):
         assert not router.asks_for_poll(message), message
+
+
+# ── member stats ─────────────────────────────────────────────────────────────
+# 2026-12-15: "who's the most active? count the messages, what's the top 3?" went
+# to ROAST and to CMD_COUNT, which counts a word; there was none, and the bot made
+# up "o Gil mandou 1070 mensagens". CMD_STATS counts messages and activity.
+def test_a_stats_question_routes_to_stats():
+    route = router.classify(StubBackend("CMD_STATS\nQ: quem é o mais ativo do grupo?"), _config(),
+                            "quem é o mais ativo?")
+    assert route.command == router.CMD_STATS
+    assert route.mode == router.FACTUAL and route.query == "quem é o mais ativo do grupo?"
+
+
+def test_stats_and_count_do_not_shadow_each_other():
+    assert router.classify(StubBackend("CMD_STATS"), _config(), "x").command == router.CMD_STATS
+    assert router.classify(StubBackend("CMD_COUNT"), _config(), "x").command == router.CMD_COUNT
+
+
+def test_the_prompt_tells_stats_from_count_and_roast():
+    prompt = router.router_system({})
+    assert "CMD_STATS —" in prompt
+    assert '"count the messages and shit" -> CMD_STATS' in prompt
+    assert '"quem é o mais ativo, bitch?" -> CMD_STATS' in prompt
+    assert '"quem é que diz mais caralho?" -> CMD_COUNT' in prompt

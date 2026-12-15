@@ -56,8 +56,16 @@ Kaya answers in voice or text, per chat:
 
 ### Counting
 
-- "quantas vezes é que o X disse Y?" / "quem diz mais palavrões?" — a tally of
-  messages, counted by code (top-k memory cannot count).
+- "quantas vezes é que o X disse Y?" — a tally of one word or expression,
+  counted by code (top-k memory cannot count).
+- "quem é o mais ativo?" / "top 5" / "stats do Rafa" / "as minhas stats" /
+  "quem manda mais stickers?" / "quem está acordado de noite?" / "quem diz mais
+  palavrões?" — member stats, counted from every message since 2020: messages
+  and rank, words, laughs, swearing, questions, the night owl, busiest hour and
+  day, first and last message, and each person's signature words; photos,
+  stickers, voice notes, @-mentions, replies and talking to Kaya since the bot
+  started logging (Aug 2026). Add a period ("este ano", "este mês", "em 2024",
+  "hoje") or "neste canal". Kaya gives the exact numbers and one light comment.
 
 ### Documents
 

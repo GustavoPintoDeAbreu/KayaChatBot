@@ -1010,7 +1010,8 @@ def _check_relay_token(token: str) -> None:
 # KAYA_MCP_TOKEN is set; the PC's port is LAN-only (the tunnel is the Pi's).
 _chat_log_dir = Path(_wcfg.get("message_log_dir", "data/live_messages"))
 _chat_log_dir = _chat_log_dir if _chat_log_dir.is_absolute() else Path(config_path).parent / _chat_log_dir
-app.include_router(chats_mcp.router(chats_mcp.ChatLog(_chat_log_dir, Path(_wcfg["chat_names_file"])),
+app.include_router(chats_mcp.router(chats_mcp.ChatLog(_chat_log_dir, Path(_wcfg["chat_names_file"]),
+                                                     config=config),
                                     lambda: os.environ.get("KAYA_MCP_TOKEN", "")))
 
 

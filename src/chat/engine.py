@@ -22,7 +22,7 @@ from pathlib import Path
 import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from src.chat import recap, roast, router, sources, variety
+from src.chat import member_stats, recap, roast, router, sources, variety
 from src.chat.inference_backend import LlamaCppBackend, OllamaBackend, ensure_model_loaded
 from src.chat.gpu_lock import gpu_section
 from src.chat.response_utils import (
@@ -523,6 +523,11 @@ class KayaEngine:
             # Recaps switched off: the request is answered as an ordinary factual turn.
             if route.command == router.CMD_RECAP and not recap.recap_config(self.config)["enabled"]:
                 route = replace(route, command=None)
+            # A count with no word to count is a question about activity: on
+            # 2026-12-15 "count the messages and shit" came here, had no term,
+            # and the model invented "o Gil mandou 1070 mensagens".
+            if route.command == router.CMD_COUNT and self._count_wants_stats(message, route):
+                route = replace(route, command=router.CMD_STATS)
             # Everything downstream that asks "who is this turn about" reads the
             # rewrite too, so an elliptical follow-up resolves to a person.
             subject_text = f"{message} {route.query}".strip()
@@ -554,8 +559,8 @@ class KayaEngine:
             # remembered, but a person still has to be told them in the bot's
             # own voice. CMD_RECAP too: the thread is read here, and the model
             # writes the summary.
-            if route.command and route.command not in (router.CMD_AUDIO_ONCE,
-                                                       router.CMD_COUNT, router.CMD_RECAP):
+            if route.command and route.command not in (router.CMD_AUDIO_ONCE, router.CMD_COUNT,
+                                                       router.CMD_STATS, router.CMD_RECAP):
                 return Reply(text="", route=route,
                              telemetry=self._telemetry(route, "", subject_text, ""))
 
@@ -568,6 +573,15 @@ class KayaEngine:
             if route.command == router.CMD_COUNT:
                 count_context = self._count_context(message, scope)
                 mcfg = router.mode_config(self.config, router.FACTUAL)
+
+            # Member stats are counted the same way, and the counted block is the
+            # whole context: profiles and retrieved chatter are where the invented
+            # "Gil 1070" came from, so retrieval is off.
+            stats_context, stats_meta, stats_listing = "", {}, ""
+            if route.command == router.CMD_STATS:
+                stats_context, stats_meta, stats_listing = self._stats_context(
+                    message, route.query, scope, chat_id, speaker)
+                mcfg = {**router.mode_config(self.config, router.FACTUAL), "retrieval": False}
 
             # The recap block IS this turn's retrieval: a second top-k pass would
             # bring back exactly the general chatter the topic filter removed.
@@ -599,9 +613,9 @@ class KayaEngine:
             # Search fires on a small minority of messages, so the trade is cheap.
             web_context = ""
             citation = ""
-            # A recap topic is group data: it never goes to the web search.
+            # A recap topic or a stats question is group data: it never goes to the web search.
             if (route.mode in (router.FACTUAL, router.GENERAL) and self.retriever
-                    and route.command != router.CMD_RECAP):
+                    and route.command not in (router.CMD_RECAP, router.CMD_STATS)):
                 from src.chat.web_search import maybe_web_search
 
                 web_result = maybe_web_search(message, self.retriever, self.config)
@@ -632,6 +646,10 @@ class KayaEngine:
             if route.command == router.CMD_RECAP and not explicit_cap:
                 max_new_tokens = max(int(max_new_tokens or 0),
                                      int(recap.recap_config(self.config)["max_new_tokens"]))
+            # Room for one line per member and a comment; the factual 256 cut a
+            # full ranking off mid-list.
+            if route.command == router.CMD_STATS and not explicit_cap:
+                max_new_tokens = max(int(max_new_tokens or 0), 400)
 
             # 3. Mode picks the prompt. `banter` deliberately drops the member
             #    profiles that made the model riff about a random person.
@@ -680,7 +698,7 @@ class KayaEngine:
                 scope=scope,
                 exclude_from=exclude_from,
                 extra_context="\n\n".join(
-                    part for part in (recap_context, count_context, web_context,
+                    part for part in (recap_context, count_context, stats_context, web_context,
                                       _link_block(link_context)) if part),
                 # Banter gets no summary: it retrieves nothing by design, and a
                 # paragraph of background would undo exactly what that mode is for.
@@ -689,7 +707,7 @@ class KayaEngine:
                 # A recap neither: the summary is model-written and can carry the
                 # bot's own claims (PR #95); a recap comes only from people's messages.
                 summary="" if (route.mode in (router.BANTER, router.GENERAL)
-                               or route.command == router.CMD_RECAP) else summary,
+                               or route.command in (router.CMD_RECAP, router.CMD_STATS)) else summary,
                 retrieval_query=f"roast {self_roast}" if self_roast else route.query,
                 chat_id=chat_id,
                 late_note=late_note,
@@ -697,7 +715,7 @@ class KayaEngine:
             # A token cap alone won't make replies feel chatty — the model writes full
             # paragraphs well under it. Steer brevity explicitly unless detail was asked.
             brevity_hint = mcfg.get("brevity_hint") or self._inf.get("brevity_hint", "")
-            if (brevity_hint and route.command != router.CMD_RECAP
+            if (brevity_hint and route.command not in (router.CMD_RECAP, router.CMD_STATS)
                     and not (wants_long and route.mode in _CAN_ELABORATE)):
                 user_turn += f"\n\n({brevity_hint})"
             # Unlike brevity_hint, this survives a request for detail: it says how
@@ -793,6 +811,10 @@ class KayaEngine:
             )
             if route.command == router.CMD_RECAP:
                 raw = recap.whatsapp_bold(recap.protect_speaker_lines(raw, speaker))
+            elif route.command == router.CMD_STATS:
+                # A ranking has a "Rafa: 5178" line, which clean_response takes
+                # for the asker starting a new turn and cuts there.
+                raw = recap.protect_speaker_lines(raw, speaker)
             text = clean_response(raw, user_name=speaker, bot_name="Kaya Bot")
 
             # One retry, hotter. Only one: this is inside the GPU lock, and
@@ -808,11 +830,21 @@ class KayaEngine:
                 )
                 if route.command == router.CMD_RECAP:
                     retry = recap.whatsapp_bold(recap.protect_speaker_lines(retry, speaker))
+                elif route.command == router.CMD_STATS:
+                    retry = recap.protect_speaker_lines(retry, speaker)
                 retry_text = clean_response(retry, user_name=speaker, bot_name="Kaya Bot")
                 # Keep the retry only if it is actually different; a second
                 # duplicate is not an improvement over the first.
                 if retry_text and not is_near_duplicate(retry_text, said_before):
                     text = retry_text
+
+            # The ranking itself is written by code, under the model's sentences:
+            # the live model padded a top 3 with invented "Ricky: 0" lines. Numbers
+            # are checked against the block before the counted list is added.
+            stats_unverified: List[str] = []
+            if route.command == router.CMD_STATS:
+                stats_unverified = member_stats.unverified_numbers(text, stats_context)
+                text = member_stats.attach_listing(text, stats_listing)
 
             # Cite or concede. The prompt asks the model to cite only what it was
             # handed; this is what makes that true. The group is currently taking
@@ -854,6 +886,9 @@ class KayaEngine:
             telemetry["query_members"] = [self_roast]
         if recap_stats:
             telemetry.update(recap_stats)
+        if stats_meta:
+            telemetry.update(stats_meta)
+            telemetry["stats_numbers_unverified"] = stats_unverified
         if stripped:
             telemetry["citations_stripped"] = stripped
         if route.mode == router.DEBATE:
@@ -940,6 +975,39 @@ class KayaEngine:
             print(f"⚠️  recap failed: {exc}")
             return ("", recap.UNREADABLE_INSTRUCTION,
                     {"recap_topic": topic, "recap_error": type(exc).__name__})
+
+    def _count_wants_stats(self, message: str, route: "router.Route") -> bool:
+        """CMD_COUNT with no word to count, asking about messages or activity."""
+        from src.chat import tally
+
+        if tally.extract_term(message):
+            return False
+        return member_stats.asks_for_activity(f"{message} {route.query}")
+
+    def _stats_context(self, message: str, query: str, scope: Optional[str],
+                       chat_id: Optional[str], speaker: str) -> Tuple[str, Dict[str, Any], str]:
+        """The counted stats block for one turn, its telemetry and, for a ranking,
+        the list the reply ends with. Never empty: a failure is an instruction to
+        say the count failed (``member_stats.gather``)."""
+        channel = ""
+        if chat_id and chat_id.endswith("@g.us"):
+            try:
+                from src.chat import channels
+
+                channel = channels.from_config(self.config).label(chat_id) or ""
+            except Exception as exc:  # noqa: BLE001 — a channel name is never worth a reply
+                print(f"⚠️  could not read the channel name: {exc}")
+        speaker_name = speaker
+        try:
+            from src.chat import tally
+
+            resolver = tally.load_resolver(self.config)
+            if resolver is not None and speaker:
+                speaker_name = resolver.resolve(speaker)
+        except Exception:  # noqa: BLE001 — the raw name is a fine fallback
+            pass
+        return member_stats.gather(self.config, message, scope, chat_id=chat_id,
+                                   speaker=speaker_name, channel_name=channel, query=query)
 
     def _count_context(self, message: str, scope: Optional[str]) -> str:
         """The counted table for a "how many times" question. "" if unanswerable.
