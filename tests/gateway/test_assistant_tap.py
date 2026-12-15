@@ -89,6 +89,17 @@ def test_groups_other_people_and_echoes(rig):
     assert assistant.received == []
 
 
+
+def test_the_invisible_tag_works_like_the_robot_did(rig):
+    """2026-12-15: the assistant's messages start with an invisible U+2063 instead of 🤖."""
+    from src.gateway.assistant_tap import TAG
+    gateway, _, assistant, _, _ = rig
+    assert TAG == "\u2063" and ASLEEP_TEXT.startswith(TAG) and "🤖" not in ASLEEP_TEXT
+    assert _post(gateway, _message("e2", TAG + "The PC is up.", from_me=True)) == {"assistant": "echo"}
+    assert _post(gateway, _message("q1", "yes", quoted=TAG + "→ notes: link\nReply *yes* or *no*.")) == \
+        {"assistant": "forwarded"}
+    assert [b["message_id"] for _, b, _ in assistant.received] == ["q1"]
+
 def test_untagged_alerts_sent_from_the_account_never_reach_the_assistant(rig):
     """labwatch and the other lab senders post through Kaya's own WhatsApp session (fromMe) with no 🤖 tag.
     Only our own 🤖 echoes are "echo"; an alert must never become something the owner said."""

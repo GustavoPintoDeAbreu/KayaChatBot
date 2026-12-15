@@ -12,7 +12,8 @@ quoted 💡 replies are unchanged. It claims, in the owner's DMs only:
 - voice notes (any audio), downloaded here because WAHA deletes media;
 - plain text that is not a ``/command`` and does not reply to a message of Kaya's
   (replying to Kaya keeps talking to Kaya);
-- the assistant's own ``🤖`` echoes coming back as ``from_me``, which are dropped
+- the assistant's own echoes coming back as ``from_me`` (they start with ``TAG``, an
+  invisible U+2063 since 2026-12-15, before that a visible 🤖), which are dropped
   rather than written into Kaya's DM history.
 
 What Kaya should answer comes back through ``POST /assistant/handback`` as text, and is
@@ -32,11 +33,13 @@ from src.chat.whatsapp_adapter import InboundMessage, _phone_from_alt
 
 logger = logging.getLogger(__name__)
 
-TAG = "🤖"
+TAG = "\u2063"          # invisible (2026-12-15: he never wanted the visible 🤖); lab-assistant has the same
+LEGACY_TAG = "🤖"        # the assistant's messages from before the switch
+OURS = (TAG, LEGACY_TAG)
 # Kaya's weekly profile-facts list (src/data/bio_gate.py BIO_TAG); not imported, so
 # the gateway stays free of the chat package's data modules.
 KAYA_LIST_TAG = "👤"
-ASLEEP_TEXT = "🤖 The PC is asleep; I'll answer as soon as it wakes."
+ASLEEP_TEXT = TAG + "The PC is asleep; I'll answer as soon as it wakes."
 
 Post = Callable[[str, Dict[str, Any], Dict[str, str]], Awaitable[int]]
 
@@ -81,7 +84,7 @@ class AssistantTap:
             return None
         text = (msg.text or "").strip()
         if msg.from_me:
-            return "echo" if text.startswith(TAG) else None
+            return "echo" if text.startswith(OURS) else None
         if not self._is_owner(msg):
             return None
         quoted = (msg.quoted_text or "").strip()
@@ -93,7 +96,7 @@ class AssistantTap:
         if not text or msg.media_url or text.startswith("/"):
             return None
         quoted = (msg.quoted_text or "").strip()
-        if quoted and not quoted.startswith(TAG):
+        if quoted and not quoted.startswith(OURS):
             return None
         return "assistant"
 
