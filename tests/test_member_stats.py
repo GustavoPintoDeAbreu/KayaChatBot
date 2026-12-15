@@ -1,8 +1,8 @@
 """Member stats are counted from every message, never remembered.
 
 On 2026-12-15 the group asked for the most active members and a top 5 with
-numbers. The bot said "Gil 1070" and a top 3 of Gil, Gustavo, Pedro; counted, it
-was Gustavo, Gil, Rafa with about six thousand each. These tests pin the counts,
+numbers. The bot said "Gil 1070" and a top 3 that the log did not bear out.
+These tests pin the counts,
 the scope and period boundaries, and the block's refusal to be adjusted.
 """
 import json
@@ -235,12 +235,12 @@ def test_signature_words_skip_stopwords_and_names(history):
 
 
 @pytest.mark.parametrize("reply,unverified", [
-    ("O Gustavo tem 6 152 mensagens, o Gil 5901.", []),
+    ("O Gustavo tem 4 210 mensagens, o Gil 3987.", []),
     ("O Gil mandou 1070 mensagens.", ["1070"]),
-    ("Top 3, o Rafa em 3.º com 5178", []),
+    ("Top 3, o Rafa em 3.º com 3550", []),
 ])
 def test_unverified_numbers(reply, unverified):
-    block = "1. Gustavo: 6152\n2. Gil: 5901\n3. Rafa: 5178"
+    block = "1. Gustavo: 4210\n2. Gil: 3987\n3. Rafa: 3550"
     assert member_stats.unverified_numbers(reply, block) == unverified
 
 
@@ -267,9 +267,9 @@ class TestMerge:
 
 class TestListing:
     def test_the_list_is_written_by_code_and_the_models_list_dropped(self):
-        text = "O Gustavo lidera.\n\n1. Gustavo: 6128\n2. Gil: 5901\n6. Ricky: 0\nRei do chat."
-        out = member_stats.attach_listing(text, "1. Gustavo: 6128\n2. Gil: 5901")
-        assert out == "O Gustavo lidera.\n\nRei do chat.\n\n1. Gustavo: 6128\n2. Gil: 5901"
+        text = "O Gustavo lidera.\n\n1. Gustavo: 4210\n2. Gil: 3987\n6. Ricky: 0\nRei do chat."
+        out = member_stats.attach_listing(text, "1. Gustavo: 4210\n2. Gil: 3987")
+        assert out == "O Gustavo lidera.\n\nRei do chat.\n\n1. Gustavo: 4210\n2. Gil: 3987"
 
     def test_no_listing_leaves_the_text_alone(self):
         assert member_stats.attach_listing("Gil: 3 fotos", "") == "Gil: 3 fotos"

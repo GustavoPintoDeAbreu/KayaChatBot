@@ -3,8 +3,8 @@
 On 2026-12-15 Rafa asked "who's the most active person in the group? count the
 messages, what's the top 3?", and Gil asked for the top 5 with numbers. The
 router sent it to CMD_COUNT, which counts a *term*; there was none, and the
-model wrote "o Gil mandou 1070 mensagens" and a top 3 of Gil, Gustavo, Pedro.
-Counted, it is Gustavo 6152, Gil 5925, Rafa 5191.
+model wrote "o Gil mandou 1070 mensagens" and a top 3 that the log does not
+bear out: counted, both the number and the order were wrong.
 
 So these numbers are computed here, from the same log and export `tally` reads,
 and handed to the model as a finished block to phrase. Stdlib only: the gateway

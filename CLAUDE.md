@@ -686,7 +686,7 @@ Rafa asked *"who's the most active person in the group? count the messages, what
 top 3?"* and Gil asked for the top 5 with numbers. The first turn routed ROAST ("obviously
 Gil"), the next ones CMD_COUNT, which counts a **word**: there was none, `_count_context`
 said "pergunta qual é", and the model wrote *"o Gil mandou 1070 mensagens"* and a top 3 of
-Gil, Gustavo, Pedro. Counted: Gustavo 6128, Gil 5901, Rafa 5178.
+Gil, Gustavo, Pedro. Counted, the number and the order were both wrong.
 
 `CMD_STATS` routes activity questions (the most active, a top N, *"stats do Rafa"*, *"as
 minhas stats"*, who sends the most stickers, who is up at night, who swears most) and their

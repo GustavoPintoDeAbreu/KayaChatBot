@@ -812,7 +812,7 @@ class KayaEngine:
             if route.command == router.CMD_RECAP:
                 raw = recap.whatsapp_bold(recap.protect_speaker_lines(raw, speaker))
             elif route.command == router.CMD_STATS:
-                # A ranking has a "Rafa: 5178" line, which clean_response takes
+                # A ranking has a "Rafa: 3550" line, which clean_response takes
                 # for the asker starting a new turn and cuts there.
                 raw = recap.protect_speaker_lines(raw, speaker)
             text = clean_response(raw, user_name=speaker, bot_name="Kaya Bot")
