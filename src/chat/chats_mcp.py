@@ -72,6 +72,18 @@ TOOLS = [
                                     "limit": {"type": "integer", "default": 80}},
                      "required": ["chat"]},
      "annotations": READ},
+    {"name": "group_stats",
+     "description": "Each member's activity, counted from every message (the pre-bot export plus the live "
+                    "log): a ranking, one member's card or an overview. question: the request in plain words, "
+                    "PT or EN, e.g. 'top 5 de quem manda mais mensagens', 'stats do Rafa', 'quem manda mais "
+                    "stickers este ano', 'who is up at night'. chat: one group's name or id to count only that "
+                    "group (default: the whole Community). Photos, stickers, voice notes, @-mentions and "
+                    "replies are only counted since the bot started logging; the answer says so.",
+     "inputSchema": {"type": "object",
+                     "properties": {"question": {"type": "string"},
+                                    "chat": {"type": "string", "default": ""}},
+                     "required": ["question"]},
+     "annotations": READ},
     {"name": "status",
      "description": "Whether the group log is being written: its last message and the groups it knows.",
      "inputSchema": {"type": "object", "properties": {}},
@@ -82,9 +94,12 @@ TOOLS = [
 class ChatLog:
     """The group log and the group names, as the tools see them."""
 
-    def __init__(self, log_dir: Path, names_file: Path, now: Callable[[], float] = time.time) -> None:
+    def __init__(self, log_dir: Path, names_file: Path, now: Callable[[], float] = time.time,
+                 config: Optional[Dict[str, Any]] = None) -> None:
         self.log = MessageLog(str(log_dir))
+        self.log_dir = Path(log_dir)
         self.names = ChannelNames(Path(names_file))
+        self.config = config or {}
         self._now = now
 
     def _rows(self, since: float) -> List[Dict[str, Any]]:
@@ -130,6 +145,25 @@ class ChatLog:
                               "text": _clip(str(row.get("text") or ""))} for row in kept],
                 "older_in_window": len(found) - len(kept)}
 
+    def group_stats(self, question: str, chat: str = "") -> Dict[str, Any]:
+        """Counted member stats for the shared scope only: a DM file is never read."""
+        from src.chat import member_stats
+
+        chat_id = None
+        if chat:
+            chat_id, error = self._pick(chat, self._groups(self._rows(0)))
+            if error:
+                return {"error": error}
+        block, meta, _listing = member_stats.gather(
+            self.config, question, "shared", chat_id=chat_id, log_dir=self.log_dir,
+            channel_name=(self.names.label(chat_id) or chat_id) if chat_id else "",
+            channel_only=bool(chat_id),
+            now=datetime.fromtimestamp(self._now(), _LISBON))
+        if "stats_error" in meta:
+            return {"error": "could not count the messages", "detail": meta["stats_error"]}
+        return {"stats": block.rsplit("\n", 1)[0], "shape": meta.get("stats_shape"),
+                "metric": meta.get("stats_metric"), "period": meta.get("stats_period")}
+
     def status(self) -> Dict[str, Any]:
         rows = self._rows(0)
         newest = max((int(row.get("timestamp") or 0) for row in rows), default=0)
@@ -174,7 +208,8 @@ def handle(chats: ChatLog, message: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 
 def _call(chats: ChatLog, name: str, args: Dict[str, Any]) -> Dict[str, Any]:
-    tools = {"chats": chats.chats, "read_chat": chats.read_chat, "status": chats.status}
+    tools = {"chats": chats.chats, "read_chat": chats.read_chat, "group_stats": chats.group_stats,
+             "status": chats.status}
     if name not in tools:
         return _result({"error": f"unknown tool {name}"}, error=True)
     try:

@@ -107,7 +107,7 @@ def test_the_mcp_route_lists_and_calls_read_only_tools(tmp_path):
     init = _rpc(client, "initialize", {"protocolVersion": "2025-06-18"}).json()["result"]
     assert "no names, no quotes" in init["instructions"]
     tools = _rpc(client, "tools/list").json()["result"]["tools"]
-    assert {tool["name"] for tool in tools} == {"chats", "read_chat", "status"}
+    assert {tool["name"] for tool in tools} == {"chats", "read_chat", "group_stats", "status"}
     assert all(tool["annotations"]["readOnlyHint"] for tool in tools)
     called = _rpc(client, "tools/call", {"name": "read_chat", "arguments": {"chat": "kaya bot"}}).json()["result"]
     assert called["isError"] is False
@@ -127,3 +127,24 @@ def test_no_token_no_chats(tmp_path):
     assert _rpc(_client(tmp_path), "tools/list", token="wrong").status_code == 401
     assert _rpc(_client(tmp_path), "tools/list", token="").status_code == 401
     assert _rpc(_client(tmp_path, token=""), "tools/list", token="").status_code == 503
+
+
+def _stats_log(tmp_path):
+    chats = _chats(tmp_path)
+    chats.config = {"data": {"cleaned_messages_file": str(tmp_path / "no-export.jsonl"),
+                             "group_members_file": str(tmp_path / "no-members.json")}}
+    return chats
+
+
+def test_group_stats_counts_groups_only(tmp_path):
+    result = _stats_log(tmp_path).group_stats("top 5 de quem manda mais mensagens")
+    assert result["shape"] == "ranking"
+    assert "1. Gustavo: 3" in result["stats"] and "2. Friend: 1" in result["stats"]
+    assert "não os alteres" not in result["stats"]
+
+
+def test_group_stats_for_one_group(tmp_path):
+    result = _stats_log(tmp_path).group_stats("top 5", chat="kaya bot")
+    assert "1. Friend: 1" in result["stats"] and "Gustavo: 1" in result["stats"]
+    assert "«Kaya bot»" in result["stats"]
+    assert "error" in _stats_log(tmp_path).group_stats("top 5", chat="nope")

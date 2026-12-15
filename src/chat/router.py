@@ -62,6 +62,7 @@ CMD_TEXT = "text"
 CMD_CLEAR = "clear"
 CMD_IMAGE = "image"
 CMD_COUNT = "count"
+CMD_STATS = "stats"
 CMD_RECAP = "recap"
 CMD_POLL = "poll"
 CMD_POLL_STATUS = "poll_status"
@@ -80,6 +81,7 @@ _LABELS = {
     "CMD_CLEAR": (None, CMD_CLEAR),
     "CMD_IMAGE": (None, CMD_IMAGE),
     "CMD_COUNT": (None, CMD_COUNT),
+    "CMD_STATS": (None, CMD_STATS),
     "CMD_RECAP": (None, CMD_RECAP),
     "CMD_POLL": (None, CMD_POLL),
     "CMD_POLL_STATUS": (None, CMD_POLL_STATUS),
@@ -98,7 +100,8 @@ CMD_TEXT — a STANDING instruction to go back to replying in text. Examples: "v
 CMD_AUDIO_ONCE — asking for THIS one answer as a voice note, without changing the default. Examples: "explica isso num áudio", "manda um áudio a explicar", "responde a esta por voz".
 CMD_CLEAR — asking the bot to forget or reset the recent conversation.
 CMD_IMAGE — asking the bot to MAKE or ALTER a picture. Examples: "faz uma imagem de um gato astronauta", "põe o Rafa vestido de rei", "edita esta foto e mete-lhe uma coroa", "gera uma foto disto", "photoshop this".
-CMD_COUNT — asking HOW MANY TIMES a word or expression was used in the chat, or who used it most. It needs every message counted, not a few remembered. Examples: "quantas vezes é que o Rafa disse isso?", "quem é que diz mais palavrões?", "conta quantas vezes dissemos X", "dá-me a lista de todos e quantas vezes cada um disse Y", "how many times did we say that?".
+CMD_COUNT — asking HOW MANY TIMES a word or expression was used in the chat, or who used it most. It needs every message counted, not a few remembered. Examples: "quantas vezes é que o Rafa disse isso?", "quem é que diz mais caralho?", "conta quantas vezes dissemos X", "dá-me a lista de todos e quantas vezes cada um disse Y", "how many times did we say that?".
+CMD_STATS — asking for ACTIVITY numbers about the members: who sends the most messages, a top N or a ranking of the chat, one person's stats, who sends the most stickers, photos or voice notes, who is up at night, who laughs or swears most (in general, no word named), who talks to the bot most. It is counted from every message, never remembered. Examples: "quem é o mais ativo do grupo?", "top 5 de quem fala mais", "quantas mensagens mandou o Gil?", "stats do Rafa", "as minhas estatísticas", "quem manda mais stickers?", "quem é que está sempre acordado de noite?", "who's the most active?", "count the messages", "what's the top 3?".
 CMD_RECAP — asking the bot to SUM UP what the chat said about one subject: what was decided, what is still open, who wanted what. It needs every message on that subject read, not a few remembered. Examples: "resume o que dissemos sobre o almoço de natal", "o que é que decidimos?", "ponto de situação do jantar", "o que é que cada um disse sobre o restaurante?", "where did we land on the trip?".
 CMD_POLL — asking the bot to CREATE a WhatsApp poll (sondagem, votação) from what the chat has been discussing. Only an explicit request to make one. Examples: "faz uma sondagem com os restaurantes", "cria uma votação com as opções que demos", "mete isso numa poll", "faz um poll para escolhermos o dia", "make a poll with the options".
 CMD_POLL_STATUS — asking about the RESULTS or the VOTERS of a poll the bot created in this chat: who is winning, who has voted, who is missing. The answer is built by code from the recorded votes, so it is a command, not a generated reply. Examples: "quem está a ganhar a votação?", "quem falta votar?", "quem já votou?", "como está a sondagem?", "qual é o resultado da poll?".
@@ -173,6 +176,15 @@ CMD_COUNT is only for questions that need TALLYING every message. A question abo
   "quantos membros tem o grupo?" -> FACTUAL (a fact, not a tally of messages)
   "quantas vezes é que o Gil falou de correr?" -> CMD_COUNT (every message has to be counted)
   "o Rafa diz muito isso" -> MIXED (an observation, not a request for a number)
+CMD_COUNT counts a WORD or EXPRESSION; CMD_STATS counts MESSAGES and activity, with no word to look for:
+  "quem é que diz mais caralho?" -> CMD_COUNT (a word to count)
+  "quem é que diz mais palavrões?" -> CMD_STATS (swearing in general is an activity stat; a named word is CMD_COUNT)
+  "quem manda mais mensagens?" -> CMD_STATS
+  "quem é o mais ativo, bitch?" -> CMD_STATS (an insult around a question is classified by the question; this is not a roast)
+  "count the messages and shit" -> CMD_STATS
+  "quem é o mais ativo este ano?" -> CMD_STATS
+  "quem é o mais chato do grupo?" -> ROAST (a verdict about a person, nothing to count)
+A follow-up to a stats answer is still CMD_STATS: "e o top 5?", "diz o número de cada um", "só tens o meu?", "e eu?", "e este ano?" right after the bot gave numbers.
 
 CMD_RECAP is for a SUMMARY of a discussion. A single fact is FACTUAL, a number is CMD_COUNT, a verdict on who is right is DEBATE:
   "quando é o almoço de natal?" -> FACTUAL (one fact)

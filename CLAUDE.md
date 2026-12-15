@@ -680,6 +680,36 @@ then "Aí está, Frederico" with no list). Poll tallies are the same idea applie
 to a poll: `CMD_POLL_STATUS` answers *"quem está a ganhar?"* from the recorded
 votes in code, never generated (see Poll votes and reminders below).
 
+### Stats are counted, not remembered (2026-12-15)
+
+Rafa asked *"who's the most active person in the group? count the messages, what's the
+top 3?"* and Gil asked for the top 5 with numbers. The first turn routed ROAST ("obviously
+Gil"), the next ones CMD_COUNT, which counts a **word**: there was none, `_count_context`
+said "pergunta qual é", and the model wrote *"o Gil mandou 1070 mensagens"* and a top 3 of
+Gil, Gustavo, Pedro. Counted, the number and the order were both wrong.
+
+`CMD_STATS` routes activity questions (the most active, a top N, *"stats do Rafa"*, *"as
+minhas stats"*, who sends the most stickers, who is up at night, who swears most) and their
+follow-ups. `src/chat/member_stats.py` (stdlib only) counts the scope's log plus the pre-bot
+export, the same files and scope rule as `tally` (a DM counts only itself; non-group lines in
+`shared` are skipped), folds senders through `SenderResolver`, and never lists a non-member.
+`gather` reads the request (metric, members named or "eu", top N, a period like *"este ano"*
+or *"em 2024"*, *"neste canal"*) and returns one of three blocks: a ranking, a member card
+(rank on each metric, busiest hour and day, first and last message, signature words by
+log-odds), or an overview with highlights. Photos, stickers, voice notes, @-mentions, replies
+received and talking to Kaya exist only in the live log (since 2026-08-09), and the block
+says so. A reply's parent is found by its quoted text, because `reply_to_id` is WhatsApp's
+short id and does not map to a log `id`.
+
+The block is the turn's whole context: retrieval off, no summary, no web search, no brevity
+hint, 400 tokens. Its instruction asks for the exact numbers and one light, warm comment, no
+roast unless asked (Gustavo's choice; on demand only, nothing is posted unprompted). A
+CMD_COUNT with no extractable term that asks about messages or a stats metric becomes
+CMD_STATS (`engine._count_wants_stats`). `member_stats.unverified_numbers` logs any number
+≥ 10 in the reply that the block never gave as `stats_numbers_unverified`, so an invented
+figure shows up in the interaction log. lab-assistant reads the same numbers through the MCP
+tool `group_stats`.
+
 ### Recaps of a topic (2026-10-15)
 
 `CMD_RECAP` answers *"o que é que decidimos sobre o almoço de natal?"*; the router's

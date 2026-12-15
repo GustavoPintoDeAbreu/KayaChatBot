@@ -100,6 +100,15 @@ class SenderResolver:
             # Unambiguous single-member match
             return matches.pop()
 
+        # 4. A display name the chat export cut short: "Ricardo Alber" is the
+        #    alias "ricardo alberto". Only a multi-word name long enough not to be
+        #    a coincidence, and only when it starts exactly one member's alias.
+        if not matches and " " in sender_lower and len(sender_lower) >= 8:
+            prefixed = {name for alias, name in self._alias_lookup.items()
+                        if alias.startswith(sender_lower)}
+            if len(prefixed) == 1:
+                return prefixed.pop()
+
         # Ambiguous (multiple members match) or no tokens matched — return
         # the raw name so non-member senders are preserved as-is.
         return raw_sender
