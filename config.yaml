@@ -449,6 +449,13 @@ chat:
     max_new_tokens: 200
     temperature: 0.4         # notes are for thinking, not for voice
 
+  # Member stats (CMD_STATS, src/chat/member_stats.py + stats_query.py). The model
+  # plans what to count in one short call (several metrics, or one it builds from
+  # counts, filters and groupings, or "cannot be counted"); code counts. false =
+  # the keyword parser only, which reads one metric per thing named.
+  stats:
+    planner: true
+
   # ── Recaps of one topic (src/chat/recap.py) ─────────────────────────────────
   # "o que é que decidimos sobre o almoço de natal?" reads every logged message
   # on that topic this chat may see (keyword seeds, their neighbours in the same

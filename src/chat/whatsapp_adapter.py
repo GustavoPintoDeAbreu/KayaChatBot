@@ -1850,6 +1850,8 @@ class WhatsAppAdapter:
             # Who actually sent it, not just what they are currently called.
             sender_id=msg.sender_id,
             sender_phone=msg.sender_phone,
+            # Its text is the transcript: without this, nothing says it was spoken.
+            media="audio" if (msg.media_mimetype or "").startswith("audio/") else "",
         )
         # Named, not numbered. This log is embedded into ChromaDB, and a
         # message stored as "@257487651496102 tas fraquinho" can never be

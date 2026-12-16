@@ -74,14 +74,25 @@ TOOLS = [
      "annotations": READ},
     {"name": "group_stats",
      "description": "Each member's activity, counted from every message (the pre-bot export plus the live "
-                    "log): a ranking, one member's card or an overview. question: the request in plain words, "
+                    "log): rankings, one member's card or an overview. question: the request in plain words, "
                     "PT or EN, e.g. 'top 5 de quem manda mais mensagens', 'stats do Rafa', 'quem manda mais "
-                    "stickers este ano', 'who is up at night'. chat: one group's name or id to count only that "
-                    "group (default: the whole Community). Photos, stickers, voice notes, @-mentions and "
-                    "replies are only counted since the bot started logging; the answer says so.",
+                    "stickers este ano', 'who is up at night'; read with keyword rules. plan (optional, "
+                    "better for anything else): what to count, as {\"queries\": [...]}, each one of "
+                    "{\"metric\": messages|words|avg_words|photos|stickers|voice|links|night|laughs|swears|"
+                    "questions|mentioned|replies_received|to_kaya}, {\"card\": \"<member>\"}, or a metric of "
+                    "your own {\"count\": messages|words|terms, \"where\": {\"terms\": [...], \"hours\": "
+                    "[from, to], \"weekdays\": [\"sat\", \"sun\"], \"kinds\": [photo|sticker|voice|media|link|"
+                    "question|laugh|swear|emoji|caps|to_kaya|conversation_start], \"min_words\": n}, \"as\": "
+                    "total|share|per_message|per_day, \"by\": member|hour|weekday|month|year}; any query may add "
+                    "\"top\", \"order\" (desc|asc|time), \"members\", \"period\" (all|today|this_week|"
+                    "last_month|this_year|2024|{\"from\": \"YYYY-MM-DD\", \"to\": ...}). chat: one group's "
+                    "name or id to count only that group (default: the whole Community). Photos, stickers, "
+                    "@-mentions and replies are only counted since the bot started logging, voice notes since "
+                    "2026-12-16; the answer says so.",
      "inputSchema": {"type": "object",
                      "properties": {"question": {"type": "string"},
-                                    "chat": {"type": "string", "default": ""}},
+                                    "chat": {"type": "string", "default": ""},
+                                    "plan": {"type": "object"}},
                      "required": ["question"]},
      "annotations": READ},
     {"name": "status",
@@ -145,7 +156,7 @@ class ChatLog:
                               "text": _clip(str(row.get("text") or ""))} for row in kept],
                 "older_in_window": len(found) - len(kept)}
 
-    def group_stats(self, question: str, chat: str = "") -> Dict[str, Any]:
+    def group_stats(self, question: str, chat: str = "", plan: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Counted member stats for the shared scope only: a DM file is never read."""
         from src.chat import member_stats
 
@@ -157,10 +168,12 @@ class ChatLog:
         block, meta, _listing = member_stats.gather(
             self.config, question, "shared", chat_id=chat_id, log_dir=self.log_dir,
             channel_name=(self.names.label(chat_id) or chat_id) if chat_id else "",
-            channel_only=bool(chat_id),
+            channel_only=bool(chat_id), plan=plan,
             now=datetime.fromtimestamp(self._now(), _LISBON))
         if "stats_error" in meta:
             return {"error": "could not count the messages", "detail": meta["stats_error"]}
+        if plan is not None and meta.get("stats_plan") != "tool":
+            return {"error": "the plan could not be used", "detail": meta.get("stats_plan_error", "")}
         return {"stats": block.rsplit("\n", 1)[0], "shape": meta.get("stats_shape"),
                 "metric": meta.get("stats_metric"), "period": meta.get("stats_period")}
 

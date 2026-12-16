@@ -63,9 +63,16 @@ Kaya answers in voice or text, per chat:
   palavrões?" — member stats, counted from every message since 2020: messages
   and rank, words, laughs, swearing, questions, the night owl, busiest hour and
   day, first and last message, and each person's signature words; photos,
-  stickers, voice notes, @-mentions, replies and talking to Kaya since the bot
-  started logging (Aug 2026). Add a period ("este ano", "este mês", "em 2024",
-  "hoje") or "neste canal". Kaya gives the exact numbers and one light comment.
+  stickers, @-mentions, replies and talking to Kaya since the bot started
+  logging (Aug 2026), voice notes since 16 Dec 2026. Add a period ("este ano",
+  "este mês", "em 2024", "hoje") or "neste canal". Ask in your own words and
+  ask several things at once: Kaya works out what to count, and can count
+  things nobody listed ("quem manda mais mensagens ao fim de semana?", "quem
+  diz mais bro, em percentagem?", "a que horas falamos mais?", "em que ano
+  estivemos mais ativos?", "quem escreve mais em maiúsculas?", "quantas
+  mensagens por dia?", "quem começa mais conversas?", "Gil vs Rafa"). What
+  the log cannot show (who replies fastest) she says she cannot count. Exact
+  numbers, one list per question, and one light comment.
 
 ### Documents
 

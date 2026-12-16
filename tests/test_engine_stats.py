@@ -149,3 +149,58 @@ def test_the_ranking_is_written_by_code_whatever_the_model_lists():
     reply = make_engine(Backend("CMD_STATS", answer=answer), Retriever()).respond(
         "top 3", "Rafa", [], "sys", scope="shared")
     assert reply.text == "Aqui vai:\nO Gil vive aqui.\n\n1. Gil: 3\n2. Rafa: 2"
+
+
+class Planner(Backend):
+    """The live order of calls: the router (short), the stats plan, the reply."""
+
+    def __init__(self, label, plan, answer="O Gil lidera."):
+        super().__init__(label, answer)
+        self.plan = plan
+        self.plan_calls = []
+
+    def generate(self, messages, *, max_new_tokens=None, sampling=None):
+        if messages[0]["content"].startswith("You plan answers"):
+            self.plan_calls.append({"messages": messages, "sampling": sampling})
+            return self.plan
+        return super().generate(messages, max_new_tokens=max_new_tokens, sampling=sampling)
+
+
+def test_the_model_plans_what_to_count(tmp_path, monkeypatch):
+    """2026-12-16: "o top 5 de mensagens e quem escreve os maiores testamentos?" lost its
+    first half to the one-metric parser. The model now plans both; code counts both."""
+    calls = {}
+
+    def fake_gather(config, request, scope, **kwargs):
+        calls.update(kwargs)
+        raw = kwargs["generate"]([{"role": "system", "content": "You plan answers…"},
+                                  {"role": "user", "content": request}], 400)
+        assert raw.startswith("{")
+        return ("Ranking de mensagens:\n1. Gil: 3\nRanking de palavras por mensagem (média):\n1. Rafa: 9,5",
+                {"stats_shape": "multi", "stats_plan": "model"},
+                "*Mensagens*\n1. Gil: 3\n\n*Palavras por mensagem (média)*\n1. Rafa: 9,5")
+
+    monkeypatch.setattr(member_stats, "gather", fake_gather)
+    backend = Planner("CMD_STATS", '{"queries": [{"metric": "messages"}, {"metric": "avg_words"}]}')
+    reply = make_engine(backend, Retriever()).respond(
+        "top 5 de mensagens e quem escreve os maiores testamentos?", "Rafa", ["Gil: bora"], "sys",
+        scope="shared", chat_id=GROUP)
+    assert backend.plan_calls[0]["sampling"]["temperature"] == 0.0
+    assert calls["recent_lines"] == ["Gil: bora"]
+    assert reply.telemetry["stats_plan"] == "model"
+    assert reply.text.endswith("*Palavras por mensagem (média)*\n1. Rafa: 9,5")
+
+
+def test_a_count_with_no_word_is_planned_as_stats(_counted):
+    backend = Backend("CMD_COUNT")
+    reply = make_engine(backend, Retriever()).respond(
+        "quem é que escreve mais em maiúsculas?", "Rafa", [], "sys", scope="shared")
+    assert reply.route.command == router.CMD_STATS
+    assert _counted[0]["generate"] is not None
+
+
+def test_the_planner_can_be_switched_off(_counted):
+    engine = make_engine(Backend("CMD_STATS"), Retriever())
+    engine.config["chat"]["stats"] = {"planner": False}
+    engine.respond("top 5", "Rafa", [], "sys", scope="shared")
+    assert _counted[0]["generate"] is None

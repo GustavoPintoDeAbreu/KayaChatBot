@@ -580,7 +580,7 @@ class KayaEngine:
             stats_context, stats_meta, stats_listing = "", {}, ""
             if route.command == router.CMD_STATS:
                 stats_context, stats_meta, stats_listing = self._stats_context(
-                    message, route.query, scope, chat_id, speaker)
+                    message, route.query, scope, chat_id, speaker, recent_lines)
                 mcfg = {**router.mode_config(self.config, router.FACTUAL), "retrieval": False}
 
             # The recap block IS this turn's retrieval: a second top-k pass would
@@ -843,6 +843,7 @@ class KayaEngine:
             # are checked against the block before the counted list is added.
             stats_unverified: List[str] = []
             if route.command == router.CMD_STATS:
+                text = member_stats.strip_lists(text)
                 stats_unverified = member_stats.unverified_numbers(text, stats_context)
                 text = member_stats.attach_listing(text, stats_listing)
 
@@ -977,18 +978,24 @@ class KayaEngine:
                     {"recap_topic": topic, "recap_error": type(exc).__name__})
 
     def _count_wants_stats(self, message: str, route: "router.Route") -> bool:
-        """CMD_COUNT with no word to count, asking about messages or activity."""
+        """CMD_COUNT with no word ``tally`` can find. The stats planner reads the
+        question instead: it counts activity, a word with a condition ("em
+        percentagem", "de manhã"), a way of writing, or says it cannot be counted,
+        where the tally could only ask which word was meant."""
         from src.chat import tally
 
-        if tally.extract_term(message):
-            return False
-        return member_stats.asks_for_activity(f"{message} {route.query}")
+        return not tally.extract_term(message)
 
     def _stats_context(self, message: str, query: str, scope: Optional[str],
-                       chat_id: Optional[str], speaker: str) -> Tuple[str, Dict[str, Any], str]:
+                       chat_id: Optional[str], speaker: str,
+                       recent_lines: Optional[List[str]] = None) -> Tuple[str, Dict[str, Any], str]:
         """The counted stats block for one turn, its telemetry and, for a ranking,
         the list the reply ends with. Never empty: a failure is an instruction to
-        say the count failed (``member_stats.gather``)."""
+        say the count failed (``member_stats.gather``).
+
+        The model plans what to count (``stats_query.plan``: several metrics, or
+        one it builds) in a call of its own, inside the turn's GPU section like
+        the router's; code counts. A plan that does not hold uses the parser."""
         channel = ""
         if chat_id and chat_id.endswith("@g.us"):
             try:
@@ -1006,8 +1013,16 @@ class KayaEngine:
                 speaker_name = resolver.resolve(speaker)
         except Exception:  # noqa: BLE001 — the raw name is a fine fallback
             pass
+        scfg = (self.config.get("chat", {}) or {}).get("stats", {}) or {}
+        generate = None
+        if scfg.get("planner", True):
+            def generate(messages, max_new_tokens):
+                return self.backend.generate(
+                    messages, max_new_tokens=max_new_tokens,
+                    sampling={"temperature": 0.0, "top_p": 1.0, "top_k": 0, "repetition_penalty": 1.0})
         return member_stats.gather(self.config, message, scope, chat_id=chat_id,
-                                   speaker=speaker_name, channel_name=channel, query=query)
+                                   speaker=speaker_name, channel_name=channel, query=query,
+                                   generate=generate, recent_lines=recent_lines)
 
     def _count_context(self, message: str, scope: Optional[str]) -> str:
         """The counted table for a "how many times" question. "" if unanswerable.

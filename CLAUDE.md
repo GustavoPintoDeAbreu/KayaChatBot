@@ -710,6 +710,46 @@ CMD_STATS (`engine._count_wants_stats`). `member_stats.unverified_numbers` logs 
 figure shows up in the interaction log. lab-assistant reads the same numbers through the MCP
 tool `group_stats`.
 
+**The model plans, code counts (2026-12-16).** The keyword parser read one metric per message:
+*"qual é o top 5 de pessoas com mais mensagens e quem escreve os maiores testamentos em
+média?"* lost its first half, and anything no pattern listed (weekends, hours, years, a word
+as a percentage) had no answer. Gustavo wanted it as agentic as possible: understand complex
+requests, and build a metric when none fits. So `src/chat/stats_query.py` asks the local
+model, in one short temperature-0 call inside the turn's GPU section (with the recent lines,
+so *"e só este ano?"* works), for a JSON plan of up to four queries built from fixed blocks:
+
+- a base metric (`member_stats`' list), or a member's card;
+- or a metric of its own: `count` messages, words or `terms`; `where` terms, hours (wrapping
+  midnight), weekdays, kinds (photo, sticker, voice, media, link, question, laugh, swear,
+  emoji, caps, to_kaya, conversation_start = after 3 h of silence in that chat) and length;
+  `as` total, share (of each one's messages), per_message or per_day; `by` member, hour,
+  weekday, month or year;
+- any of them with `top`, `order` (asc for "who talks least", time for a chronology),
+  `members` (a comparison keeps the overall places), `period`, `channel`;
+- or `{"queries": [], "unsupported": "…"}`, and the reply says what cannot be counted
+  (*"quem responde mais depressa?"*) instead of answering something else.
+
+The plan is data, never code: `from_plan` validates every field, drops what is outside the
+blocks, resolves names (unknown ones are said), and a base metric with filters becomes its
+custom twin (`AS_CUSTOM`). Measured on the live model and prod data: the planner takes 1 to
+4 s and planned every test question right; a plan that does not parse, or a planner that
+fails, falls back to the keyword parser (which now reads every metric named, `messages` only
+where nothing more specific matched the same words), telemetry `stats_plan` model / parser /
+tool / unsupported, plus `stats_plan_error`. `chat.stats.planner: false` turns it off. Every
+list is written by code, one per question, titled from the plan (`describe`), never by the
+model: `strip_lists` drops the list rows, bare numbered rows and copied headings the model
+writes anyway, and `unverified_numbers` checks only the prose the group actually sees. A
+chronological list shows every bucket and names the peak; one with too many becomes a
+ranking. The router sends a word count with a condition (*"de manhã"*, *"em percentagem"*) or
+a way of writing (capitals, emojis) to CMD_STATS, and a CMD_COUNT with no word `tally` can find
+now always goes to the planner. lab-assistant can pass the same plan to `group_stats(plan=…)`.
+
+**Voice notes were never counted.** The adapter replaces a voice note's text with its
+transcript, and a deferred one's `[Áudio: (ainda por ouvir)]` is amended away, so "áudios"
+was 0 for everyone in the first release. The log row now carries `media: "audio"` (kept
+through the amendment, which is laid over the row); voice notes count from the first marked
+row (`Stats.voice_since`), and the block says so. The ones before it cannot be recovered.
+
 ### Recaps of a topic (2026-10-15)
 
 `CMD_RECAP` answers *"o que é que decidimos sobre o almoço de natal?"*; the router's
