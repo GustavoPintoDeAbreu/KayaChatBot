@@ -36,6 +36,9 @@ from src.chat.scope import scope_for_chat
 from src.data.message_log import MessageLog, message_uid
 from src.chat.waha_client import extract_sent_id
 
+# Routed commands whose reply is a generated answer, not a confirmation.
+ANSWERED_COMMANDS = frozenset({"count", "recap", "stats"})
+
 # A friend calling a Kaya answer wrong in words, not with a 👎 (2026-11-19: a
 # "holy allucinacao" after a member was given another's job went nowhere). Strong
 # words count within CALLED_WRONG_WINDOW of the bot's last answer in that chat; the
@@ -2061,8 +2064,11 @@ class WhatsAppAdapter:
         # A count was answered by generating, not by changing any state — the
         # engine counted the log and the model phrased it. It reaches here as a
         # command only so the routing decision stays visible in the telemetry.
-        # A recap is also an answer, generated from the log.
-        if command in ("count", "recap"):
+        # A recap and member stats are also answers, generated from the log.
+        # Anything else is executed as a state change, and a command with no
+        # confirmation line sends nothing: member stats were dropped that way
+        # for a day (2026-12-15/16).
+        if command in ANSWERED_COMMANDS:
             command = None
 
         if command == "poll":
