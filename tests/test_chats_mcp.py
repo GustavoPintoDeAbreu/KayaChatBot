@@ -148,3 +148,15 @@ def test_group_stats_for_one_group(tmp_path):
     assert "1. Friend: 1" in result["stats"] and "Gustavo: 1" in result["stats"]
     assert "«Kaya bot»" in result["stats"]
     assert "error" in _stats_log(tmp_path).group_stats("top 5", chat="nope")
+
+
+def test_group_stats_takes_a_plan(tmp_path):
+    result = _stats_log(tmp_path).group_stats(
+        "x", plan={"queries": [{"count": "messages", "by": "year"}, {"metric": "messages", "top": 1}]})
+    assert result["shape"] == "multi" and "1. Gustavo: 3" in result["stats"]
+    assert "Mensagens por ano" in result["stats"]
+
+
+def test_group_stats_refuses_a_plan_it_cannot_run(tmp_path):
+    result = _stats_log(tmp_path).group_stats("x", plan={"queries": [{"metric": "vibes"}]})
+    assert result["error"] == "the plan could not be used" and "no usable query" in result["detail"]

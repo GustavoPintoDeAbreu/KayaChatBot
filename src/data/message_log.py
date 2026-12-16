@@ -144,6 +144,7 @@ class MessageLog:
         sender_id: str = "",
         sender_phone: str = "",
         reply_to_bot: bool = False,
+        media: str = "",
     ) -> bool:
         """Log one message. Returns False if it was already logged this process.
 
@@ -162,6 +163,10 @@ class MessageLog:
         members answering to the same first name had the same problem. The number
         is the identity; the name is a lookup that can be corrected later, but
         only if the number was written down at the time.
+
+        ``media`` is "audio" for a voice note. Its text is the transcript, so
+        nothing else says it was spoken, and member stats counted 0 voice notes
+        for everyone (2026-12-16). An amendment keeps it: it is laid over the row.
         """
         if not text or not text.strip():
             return False
@@ -172,12 +177,12 @@ class MessageLog:
             self._seen.add(uid)
             return self._write(uid, chat_id, sender, text, timestamp, scope,
                                reply_to_id, reply_to_text, sender_id, sender_phone,
-                               reply_to_bot)
+                               reply_to_bot, extra={"media": media} if media else None)
 
     def amend(self, *, chat_id: str, message_id: str, sender: str, text: str,
               timestamp: Optional[int], scope: str, reply_to_id: str = "",
               reply_to_text: str = "", sender_id: str = "", sender_phone: str = "",
-              reply_to_bot: bool = False) -> bool:
+              reply_to_bot: bool = False, media: str = "") -> bool:
         """Replace a logged message's text, e.g. a photo's placeholder by its description.
 
         The log stays append-only: a full record with the same ``id`` and the
@@ -190,7 +195,7 @@ class MessageLog:
         with _append_lock:
             return self._write(uid, chat_id, sender, text, timestamp, scope,
                                reply_to_id, reply_to_text, sender_id, sender_phone,
-                               reply_to_bot, extra={"amends": True})
+                               reply_to_bot, extra={"amends": True, **({"media": media} if media else {})})
 
     def _write(self, uid, chat_id, sender, text, timestamp, scope,
                reply_to_id, reply_to_text, sender_id, sender_phone,
