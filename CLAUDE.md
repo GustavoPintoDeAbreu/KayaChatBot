@@ -750,6 +750,12 @@ was 0 for everyone in the first release. The log row now carries `media: "audio"
 through the amendment, which is laid over the row); voice notes count from the first marked
 row (`Stats.voice_since`), and the block says so. The ones before it cannot be recovered.
 
+**And for a day no stats answer reached the group (2026-12-16).** The adapter executes any routed
+command as a state change and sends its confirmation line, except the commands that are answers
+(`whatsapp_adapter.ANSWERED_COMMANDS`: count, recap, stats). `stats` was missing, had no confirmation
+line, and so every stats reply was generated and then silently dropped. The engine-level tests could
+not see it; `test_every_router_answer_command_is_delivered` now pins the set against the router.
+
 ### Recaps of a topic (2026-10-15)
 
 `CMD_RECAP` answers *"o que é que decidimos sobre o almoço de natal?"*; the router's

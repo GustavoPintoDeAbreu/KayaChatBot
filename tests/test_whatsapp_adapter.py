@@ -2177,6 +2177,21 @@ def test_a_recap_is_delivered_as_an_answer_not_a_command(tmp_path):
     assert adapter.waha_client.sent[-1]["text"].startswith("*Decidido*")
 
 
+@pytest.mark.parametrize("command", ["count", "recap", "stats"])
+def test_an_answered_command_is_delivered(tmp_path, command):
+    adapter = make_routed_adapter(
+        tmp_path, RoutedReply(text="O Gil lidera com 12 mensagens.", command=command, mode="factual"))
+    result = adapter.handle_event(dm_event("quem fala mais?"), system_prompt="")
+    assert result["reply"] == "O Gil lidera com 12 mensagens."
+    assert adapter.waha_client.sent[-1]["text"].startswith("O Gil lidera")
+
+
+def test_every_router_answer_command_is_delivered():
+    from src.chat import router
+    from src.chat.whatsapp_adapter import ANSWERED_COMMANDS
+    assert {router.CMD_COUNT, router.CMD_RECAP, router.CMD_STATS} <= ANSWERED_COMMANDS
+
+
 # ── a deferred message answered late says so (Almoço de Natal, 16 Oct) ─────
 def _late_adapter(tmp_path):
     seen = {}
