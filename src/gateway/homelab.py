@@ -119,8 +119,15 @@ ALREADY_ON = "The PC is already on."
 WAKE_FAILED = "Couldn't ask the Pi to send Wake-on-LAN ({error})."
 PC_ONLINE = "The PC is on and Kaya is answering."
 WAKE_TIMEOUT = "The PC isn't up after 15 min. Check the power and the BIOS Wake-on-LAN setting."
-WAKE_NUDGE = ("Still asleep after 3 min. If it lost power (cord out, an outage), Wake-on-LAN can't "
-              "reach it: press its power button. I keep trying until 15 min.")
+WAKE_NUDGE = ("Still asleep after 3 min. If it lost power since the last /homelaboff (a power cut, the "
+              "plug or cord off), Wake-on-LAN can't reach it: press its power button. I keep trying until 15 min.")
+# /homelabon reads the PC's plug first (2026-12-17: the plug was switched off overnight, the card
+# stopped listening and nobody said so). Standby ~2.7 W = the network card listens for Wake-on-LAN
+# (armed by a clean shutdown); ~1.8 W = it lost power since, and only the button starts it.
+# The same threshold as labwatch's pc_wol_armed_watts. Reading only: nothing here switches the plug.
+WOL_ARMED_WATTS = 2.2
+WAKE_SENT_UNARMED = ("Wake-on-LAN sent, but the PC lost power since its last shutdown (standby {watts:.1f} W; "
+                     "it listens at ~2.7 W), so it can't hear it: press its power button.")
 RC_STARTED = "Claude session {name} is up: {url}"
 RC_STARTED_NO_LINK = "Claude session {name} is starting. Open it from the Claude app → Code."
 RC_ALREADY = "{name} is already running. /homelabrc stop{suffix} ends it."
@@ -190,6 +197,7 @@ class HomelabPower:
     _pending_bruteforce: Dict[str, float] = field(default_factory=dict)  # chat_id -> asked at
     _pending_gaming: Dict[str, float] = field(default_factory=dict)  # chat_id -> asked at (/gamingoff)
     plug_url: str = ""                                               # the GPU PC's Shelly plug
+    plug_status_url: str = ""         # the same plug, read only (/homelabon's standby check)
     _pending_cycle: Dict[str, float] = field(default_factory=dict)   # chat_id -> asked at (/homelabcycle)
     _cycling: Set[str] = field(default_factory=set)                  # chats waiting after a power-cycle
     _waking: Dict[str, float] = field(default_factory=dict)       # chat_id -> requested at
@@ -217,7 +225,11 @@ class HomelabPower:
         if not token:
             logger.error("HOMELAB_OWNER_NUMBERS is set but KAYA_RELAY_TOKEN is empty: "
                          "the PC's power listener will refuse every call")
-        return cls(owners, url, token, plug_url=environ.get("HOMELAB_PC_PLUG_URL", "").rstrip("/"))
+        plug_url = environ.get("HOMELAB_PC_PLUG_URL", "").rstrip("/")
+        # Read-only: HOMELAB_PC_PLUG_STATUS_URL lets /homelabon read the plug without enabling
+        # /homelabcycle (which needs HOMELAB_PC_PLUG_URL and the BIOS AC BACK = Always On).
+        status_url = environ.get("HOMELAB_PC_PLUG_STATUS_URL", "").rstrip("/") or plug_url
+        return cls(owners, url, token, plug_url=plug_url, plug_status_url=status_url)
 
     def attach(self, *, journal: Journal, monitor: PcMonitor,
                send_text: Callable[[str, str, Optional[str]], Any],
@@ -511,8 +523,32 @@ class HomelabPower:
             return {"homelab": "on-failed"}
         self._waking[msg.chat_id] = self._now()
         self._nudged.discard(msg.chat_id)
+        watts = await self._standby_watts()
+        if watts is not None and watts < WOL_ARMED_WATTS:
+            self._nudged.add(msg.chat_id)        # told already: no 3-min "press the button" again
+            await asyncio.to_thread(self._say, msg.chat_id, WAKE_SENT_UNARMED.format(watts=watts),
+                                    msg.message_id)
+            return {"homelab": "on-unarmed"}
         await asyncio.to_thread(self._say, msg.chat_id, WAKE_SENT, msg.message_id)
         return {"homelab": "on-requested"}
+
+    async def _standby_watts(self) -> Optional[float]:
+        """The PC plug's draw over the last two whole minutes (aenergy.by_minute, mWh each), else its
+        instant reading; None when no plug is set, it can't be read, or its switch is off."""
+        if not self.plug_status_url:
+            return None
+        try:
+            status, body = await (self.call or _http_call)(
+                "GET", f"{self.plug_status_url}/rpc/Switch.GetStatus?id=0", {})
+            if status != 200 or not body.get("output", True):
+                return None
+            # by_minute[0] is the minute still running; [1] and [2] are whole minutes
+            minutes = [float(v) for v in ((body.get("aenergy") or {}).get("by_minute") or [])[1:3]]
+            if minutes and all(v > 0 for v in minutes):
+                return sum(minutes) / len(minutes) * 60 / 1000      # mWh per minute -> W
+            return float(body["apower"])
+        except (httpx.HTTPError, OSError, KeyError, TypeError, ValueError, AttributeError):
+            return None
 
     async def _plug(self, method: str) -> Tuple[int, Dict[str, Any]]:
         return await (self.call or _http_call)("GET", f"{self.plug_url}/rpc/{method}", {})
@@ -779,8 +815,9 @@ class HomelabPower:
                 self._nudged.discard(chat)
                 self._cycling.discard(chat)
             elif (self._now() - started > WAKE_NUDGE_SECONDS and chat not in self._nudged
-                  and self._monitor.state is PcState.OFFLINE):
-                # OFFLINE only: APP_DOWN means it answers and is booting
+                  and self._monitor.state in (PcState.OFFLINE, PcState.GOING_DOWN)):
+                # not APP_DOWN: it answers and is booting. GOING_DOWN stays until the PC answers
+                # again, so after a /homelaboff it means off (2026-12-17: no nudge all morning)
                 self._say(chat, CYCLE_NUDGE if chat in self._cycling else WAKE_NUDGE)
                 self._nudged.add(chat)
         stale = [chat for chat, asked in self._pending.items()
