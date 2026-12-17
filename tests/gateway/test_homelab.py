@@ -21,6 +21,7 @@ from src.gateway.homelab import (
     RC_USAGE, SESSION_FAILED, SESSION_LINK, SESSION_STARTING, STARTED, SUDO_ALLOWED, SUDO_ASK, SUDO_REFUSED, SUDO_TTL_SECONDS, TOO_LATE, UNREACHABLE, WAKE_FAILED, WAKE_NUDGE, WAKE_SENT, WAKE_TIMEOUT,
     HomelabPower,
     CYCLE_NOT_SET, CYCLE_NUDGE, CYCLE_OFF_SECONDS, CYCLE_ONLINE_WARNING, CYCLE_STARTED, WAKE_NUDGE_SECONDS,
+    WAKE_SENT_UNARMED,
     GAMING_ASK, GAMING_STARTED, GAMING_ALREADY_STOPPING, GAMING_ALREADY_OFF,
     GAMING_FAILED, GAMING_NO_ANSWER, GAMING_DECLINED)
 from src.gateway.monitor import PcMonitor, PcState
@@ -942,3 +943,73 @@ def test_cycle_is_owner_dm_only(rig):
     assert "seq" in _post(gateway, _message("c8", "/homelabcycle", chat=ALICE))
     assert "seq" in _post(gateway, _message("c9", "/homelabcycle", chat=GROUP, sender=OWNER))
     assert plug.calls == []
+
+
+# ── /homelabon reads the plug (2026-12-17): a card that lost power can't hear Wake-on-LAN ─────
+class StandbyPlug:
+    """The PC plug while the PC is off: by_minute[0] is the minute still running (mWh)."""
+
+    def __init__(self, minute_mwh=30.0, output=True, status=200):
+        self.calls = []
+        self.minute_mwh, self.output, self.status = minute_mwh, output, status
+
+    async def __call__(self, method, url, headers):
+        self.calls.append(url)
+        assert "Switch.GetStatus" in url                    # read only: never Set/Toggle
+        return self.status, {"id": 0, "output": self.output, "apower": 9.9,
+                             "aenergy": {"by_minute": [5.0, self.minute_mwh, self.minute_mwh]}}
+
+
+def _with_status_plug(homelab, plug):
+    pc = homelab.call
+    homelab.plug_status_url = "http://plug.test"
+
+    async def call(method, url, headers):
+        return await (plug if url.startswith("http://plug.test") else pc)(method, url, headers)
+    homelab.call = call
+    return plug
+
+
+def test_status_url_is_read_only_and_does_not_enable_cycle():
+    homelab = HomelabPower.from_env({"HOMELAB_OWNER_NUMBERS": "+351922222222", "KAYA_RELAY_TOKEN": "relay",
+                                     "HOMELAB_PC_PLUG_STATUS_URL": "http://plug.test/"})
+    assert homelab.plug_status_url == "http://plug.test" and homelab.plug_url == ""
+    both = HomelabPower.from_env({"HOMELAB_OWNER_NUMBERS": "+351922222222", "KAYA_RELAY_TOKEN": "relay",
+                                  "HOMELAB_PC_PLUG_URL": "http://cycle.test"})
+    assert both.plug_status_url == "http://cycle.test"
+
+
+def test_homelabon_says_press_the_button_when_the_card_lost_power(rig):
+    gateway, clock, monitor, sent, _, homelab = rig
+    plug = _with_status_plug(homelab, StandbyPlug(minute_mwh=30.0))   # 30 mWh/min = 1.8 W
+    monitor.observe(PcState.OFFLINE)
+    assert _post(gateway, _message("w1", "/homelabon")) == {"homelab": "on-unarmed"}
+    assert sent[0][1] == f"{HOMELAB_TAG} " + WAKE_SENT_UNARMED.format(watts=1.8)
+    assert (Path(gateway.settings.data_dir) / "pc-wake.request").exists()   # still tried
+    assert plug.calls == ["http://plug.test/rpc/Switch.GetStatus?id=0"]
+    clock.value += 200
+    homelab.tick()
+    assert len(sent) == 1                                   # said once, no 3-min nudge on top
+
+
+@pytest.mark.parametrize("plug", [StandbyPlug(minute_mwh=45.0),        # 2.7 W: armed
+                                  StandbyPlug(minute_mwh=30.0, output=False),   # plug off: no reading
+                                  StandbyPlug(status=500)])
+def test_homelabon_keeps_the_normal_reply_when_armed_or_unreadable(rig, plug):
+    gateway, _, monitor, sent, _, homelab = rig
+    _with_status_plug(homelab, plug)
+    monitor.observe(PcState.OFFLINE)
+    assert _post(gateway, _message("w2", "/homelabon")) == {"homelab": "on-requested"}
+    assert sent[0][1] == f"{HOMELAB_TAG} " + WAKE_SENT
+
+
+def test_homelabon_nudges_after_a_homelaboff_too(rig):
+    """The PC announced going down; the state stays GOING_DOWN until it answers again."""
+    gateway, clock, monitor, sent, _, homelab = rig
+    monitor.announce_going_down()
+    monitor.observe(PcState.OFFLINE)
+    assert monitor.state is PcState.GOING_DOWN
+    _post(gateway, _message("w3", "/homelabon"))
+    clock.value += 190
+    homelab.tick()
+    assert sent[1][1] == f"{HOMELAB_TAG} " + WAKE_NUDGE
