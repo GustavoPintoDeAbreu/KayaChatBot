@@ -14,8 +14,8 @@
 # (engine._load_model); the weights are served by Ollama / llama.cpp.
 # accelerate + bitsandbytes: the local teacher (src/data/local_teacher.py) loads
 # its model in 4-bit with device_map="cuda" for knowledge extraction.
-transformers==5.23.0  # PYSEC-2026-3929, CVE-2026-9856 fixed in 5.10.0
-accelerate==1.15.0
+transformers==5.26.0  # PYSEC-2026-3929, CVE-2026-9856 fixed in 5.10.0
+accelerate==1.16.0
 bitsandbytes==0.50.2
 # pyarrow: only datasets needed it, and datasets is gone (2026-11-01, nothing
 # imports it since fine-tuning was removed). Kept at its pin here; dropping it is
@@ -28,10 +28,10 @@ sentence-transformers==6.3.0  # PYSEC-2026-4164, CVE-2026-68770 fixed in 5.6.0
 
 # --- Data science ---
 numpy==2.5.5
-pandas==3.1.1
+pandas==3.1.2
 scipy==1.18.1
 scikit-learn==1.9.1
-PyYAML==6.0.3
+PyYAML==6.0.4
 
 # --- Tokenization ---
 sentencepiece==0.2.3
@@ -45,8 +45,8 @@ xai-sdk==1.21.0  # >=1.7 needed for xai_sdk.tools.web_search (web-search Agent T
 # --- WhatsApp bridge (src/chat/whatsapp_server.py) ---
 # The WhatsApp webhook server + WAHA client. (The Gradio dev UI is gone since 2026-10-26:
 # every gradio release caps pillow below 13, which CVE-2026-112393 needs.)
-fastapi==0.163.1
-uvicorn==0.54.0
+fastapi==0.165.2
+uvicorn==0.55.0
 httpx==0.28.1
 
 # --- Security floors (nightly lab-audit, 2026-10-26 and 2026-11-01) ---
@@ -54,18 +54,19 @@ httpx==0.28.1
 aiohttp>=3.14.5  # CVE-2026-111064 (xai-sdk)
 anyio>=4.16.0  # CVE-2026-63374 (fastapi, starlette, httpx, openai)
 brotli>=1.2.1  # CVE-2026-111497 (httpx and urllib3 decode br responses with it when installed)
-certifi>=2026.10.23  # GHSA-6q48-6c7w-9gw2 (httpx, requests, trafilatura)
-filelock>=4.2.1  # CVE-2026-112940 (torch, huggingface-hub)
+certifi>=2026.11.20  # GHSA-6q48-6c7w-9gw2 (httpx, requests, trafilatura)
+filelock>=4.3.3  # CVE-2026-112940, CVE-2026-144334 (torch, huggingface-hub)
 fsspec>=2026.6.0  # CVE-2026-104851 (torch, huggingface-hub)
-idna>=3.20  # CVE-2026-45409 (httpx, requests, anyio)
+idna>=3.21  # CVE-2026-45409 (httpx, requests, anyio)
 oauthlib>=4.0.1  # CVE-2026-118669 (requests-oauthlib, via kubernetes, via chromadb)
 pillow>=13.0.0  # CVE-2026-112393 (vision.py, stickers.py)
 python-multipart>=0.0.34  # CVE-2026-53539 (fastapi form parsing)
 starlette>=1.10.0  # CVE-2026-54283 (fastapi)
 multidict>=6.9.1  # CVE-2026-104874 (aiohttp, via xai-sdk)
-pydantic-settings>=2.14.2  # GHSA-4xgf-cpjx-pc3j (chromadb)
-requests>=2.33.0  # CVE-2026-25645 (trafilatura, huggingface-hub, chromadb)
+pydantic-settings>=2.16.4  # GHSA-4xgf-cpjx-pc3j (chromadb)
+requests>=2.34.2  # CVE-2026-25645 (trafilatura, huggingface-hub, chromadb)
 urllib3>=2.8.0  # CVE-2026-44431 (requests, trafilatura, kubernetes)
+lxml_html_clean>=0.4.7  # CVE-2026-141555 (trafilatura pulls it)
 
 # --- Documents ---
 # PDF text extraction for documents shared in the chat (src/chat/documents.py).
@@ -74,7 +75,7 @@ pypdf==7.1.0  # PYSEC-2026-4153, CVE-2026-102994 fixed in 6.18.0
 
 # --- Links ---
 # Main-text extraction for news links shared in the chat (src/chat/links.py).
-trafilatura==2.3.1
+trafilatura==2.4.0
 
 # --- Utilities ---
 psutil==7.2.2
@@ -86,6 +87,6 @@ ipython==9.18.1
 # --- Testing (used by the kaya-test container / CI) ---
 pytest==9.2.0
 av==19.0.2  # decoded in src/chat/stt.py: faster-whisper 1.2.1 passes metadata_errors, gone in PyAV 19
-ctranslate2==4.9.0
+ctranslate2==4.9.2
 faster-whisper==1.2.1
-piper-tts==1.8.0
+piper-tts==1.9.0
