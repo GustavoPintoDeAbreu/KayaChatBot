@@ -1,4 +1,4 @@
-"""The requirements.txt pins the nightly lab-audit asked for (2026-10-26, 2026-11-01).
+"""The requirements.txt pins the nightly lab-audit asked for (2026-10-26, 2026-11-01, 2026-12-18).
 
 Audited packages with CVEs fixed only in newer releases must be pinned at the
 fixed version or carry a floor at it, so a rebuild cannot resolve below it.
@@ -45,21 +45,22 @@ FLOORS = {
     "aiohttp": "3.14.5",
     "anyio": "4.16.0",
     "brotli": "1.2.1",
-    "certifi": "2026.10.23",
-    "filelock": "4.2.1",
+    "certifi": "2026.11.20",
+    "filelock": "4.3.3",
     "fsspec": "2026.6.0",
-    "idna": "3.20",
+    "idna": "3.21",
     "oauthlib": "4.0.1",
     "pillow": "13.0.0",
     "pypdf": "6.18.0",
     "multidict": "6.9.1",
-    "pydantic-settings": "2.14.2",
+    "pydantic-settings": "2.16.4",
     "python-multipart": "0.0.34",
-    "requests": "2.33.0",
+    "requests": "2.34.2",
     "sentence-transformers": "5.6.0",
     "starlette": "1.10.0",
     "transformers": "5.10.0",
     "urllib3": "2.8.0",
+    "lxml-html-clean": "0.4.7",
 }
 
 
@@ -95,12 +96,36 @@ def test_audit_bumps_of_2026_11_are_applied(name, fixed):
     )
 
 
+AUDIT_BUMPS_2026_12 = {
+    "transformers": "5.26.0",
+    "accelerate": "1.16.0",
+    "fastapi": "0.165.2",
+    "uvicorn": "0.55.0",
+    "pandas": "3.1.2",
+    "trafilatura": "2.4.0",
+    "piper-tts": "1.9.0",
+    "ctranslate2": "4.9.2",
+    "pyyaml": "6.0.4",
+}
+
+
+@pytest.mark.parametrize("name, fixed", sorted(AUDIT_BUMPS_2026_12.items()))
+def test_audit_bumps_of_2026_12_are_applied(name, fixed):
+    requirement = _requirements().get(name)
+    assert requirement is not None, f"{name} is not pinned in requirements.txt"
+    lowest = _lowest_allowed(requirement)
+    assert lowest is not None, f"{name} has no lower bound"
+    assert lowest >= Version(fixed), (
+        f"{name} may resolve to {lowest}, below the audit-fixed version {fixed}"
+    )
+
+
 def test_pi_gateway_fastapi_follows_the_audit():
     text = (ROOT / "deploy" / "pi" / "requirements.txt").read_text()
     match = re.search(r"^fastapi==([0-9.]+)", text, re.MULTILINE)
     assert match, "the Pi gateway no longer pins fastapi explicitly"
-    assert Version(match.group(1)) >= Version("0.163.1"), (
-        f"the Pi gateway fastapi pin {match.group(1)} is below the audit fix 0.163.1"
+    assert Version(match.group(1)) >= Version("0.165.2"), (
+        f"the Pi gateway fastapi pin {match.group(1)} is below the audit fix 0.165.2"
     )
 
 
