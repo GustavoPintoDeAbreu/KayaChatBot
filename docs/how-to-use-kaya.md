@@ -114,7 +114,9 @@ These are handled by the Pi gateway, so they work even while the PC is off:
   Shelly plug goes off for 10 s and comes back on by itself (asks for a yes, shows the plug's watts).
   The PC then starts by itself only if the BIOS AC BACK is set to Always On.
 - `/homelabrc [home]` / `/homelabrc stop [home]` — start/end a Claude Remote
-  Control session on the PC.
+  Control session on the PC, and an Antigravity (agy) one beside it (open
+  antigravity.google.com/remote on the phone and pick the machine the reply names).
+  Both also start at every boot, and `/homelabon` sends both.
 - `/homelabqc [home]` / `/homelabqc stop [home]` — start/end a Qwen Code
   (qcode) Web Shell session on the PC.
 

@@ -13,7 +13,7 @@ It claims, in DMs only:
 - the owner's ``/homelaboff`` (ask what is running, then confirm),
   the owner's ``/homelaboff_bruteforce`` (ask once, then power off at once, skipping every wait),
   ``/homelabon`` (ask the Pi to send Wake-on-LAN) and ``/homelabrc [home]`` /
-  ``/homelabrc stop [home]`` (start or end a Claude Remote Control session on
+  ``/homelabrc stop [home]`` (start or end a Claude Remote Control session, and an Antigravity (agy) one, on
   the PC, in ``~/Desktop`` or ``~``), and ``/homelabqc [home]`` /
   ``/homelabqc stop [home]`` (the same for the Qwen Code Web Shell session);
 - the owner's ``yes 1234`` / ``no 1234`` to a sudo request the PC posted
@@ -128,6 +128,12 @@ WAKE_NUDGE = ("Still asleep after 3 min. If it lost power since the last /homela
 WOL_ARMED_WATTS = 2.2
 WAKE_SENT_UNARMED = ("Wake-on-LAN sent, but the PC lost power since its last shutdown (standby {watts:.1f} W; "
                      "it listens at ~2.7 W), so it can't hear it: press its power button.")
+# /homelabrc and /homelabon also hand over an Antigravity CLI (agy) session (2026-12-21, lab-infra /agy/*):
+# agy has no per-session link, so the line is its Remote Control web app and the machine to pick there.
+AGY_STARTED = "Antigravity session {name}: {url}{machine}"
+AGY_MACHINE = " (machine {machine})"
+AGY_STOPPED = "{name} stopped."
+AGY_FAILED = "No Antigravity session ({error})."
 RC_STARTED = "Claude session {name} is up: {url}"
 RC_STARTED_NO_LINK = "Claude session {name} is starting. Open it from the Claude app → Code."
 RC_ALREADY = "{name} is already running. /homelabrc stop{suffix} ends it."
@@ -661,8 +667,29 @@ class HomelabPower:
         else:
             error = body.get("error") or f"HTTP {status}"
             text, result = RC_FAILED.format(name=name, error=error), "rc-failed"
+        agy = await self._agy_line(action, target)
+        if agy:
+            text = f"{text}\n{agy}"
         await asyncio.to_thread(self._say, msg.chat_id, text, msg.message_id)
         return {"homelab": result}
+
+    async def _agy_line(self, action: str, target: str) -> str:
+        """The Antigravity line under a /homelabrc or /homelabon reply; "" when there is nothing to say
+        (a listener without /agy, or a stop with no session). Never raises: Claude's reply comes first."""
+        name = f"agy-{target}"
+        try:
+            status, body = await self._request("POST", f"/agy/{action}?dir={target}")
+        except (httpx.HTTPError, OSError):
+            return ""             # the PC is unreachable: Claude's line already says so
+        if status == 404 and body.get("error") == "not found":
+            return ""
+        if action == "stop":
+            return AGY_STOPPED.format(name=name) if status == 200 else ""
+        if status in (200, 409) and body.get("url"):
+            machine = AGY_MACHINE.format(machine=body["machine"]) if body.get("machine") else ""
+            return AGY_STARTED.format(name=name, url=body["url"], machine=machine)
+        error = (str(body.get("error") or f"HTTP {status}").strip().splitlines() or ["?"])[-1][:120]
+        return AGY_FAILED.format(error=error)
 
     async def _qc(self, msg: InboundMessage) -> Dict[str, Any]:
         words = (msg.text or "").strip().lower().split()[1:]
@@ -714,6 +741,11 @@ class HomelabPower:
         """Make sure the ~/Desktop session runs and say where it is. A 409 is the session the boot
         already started (the listener sends its link); a failure right after boot is retried, since
         the boot's own start may still be running."""
+        claude = await self._claude_session_line(attempts)
+        agy = await self._agy_line("start", SESSION_DIR)
+        return f"{claude}\n{agy}" if agy else claude
+
+    async def _claude_session_line(self, attempts: int) -> str:
         name = f"homelab-{SESSION_DIR}"
         error = ""
         for attempt in range(attempts):
