@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.gateway.app import Gateway, GatewaySettings
 from src.gateway.homelab import (
+    AGY_FAILED, AGY_MACHINE, AGY_STARTED, AGY_STOPPED,
     ALREADY_OFF, ALREADY_ON, ALREADY_STOPPING, ALREADY_WAITING, ASK_BUSY, ASK_IDLE, BRUTE_ASK, BRUTE_ASK_WAITING,
     BRUTE_STARTED,
     CANCEL_FAILED, CANCELLING, DECLINED, HOMELAB_TAG, NOTHING_TO_CANCEL, PC_ONLINE,
@@ -58,6 +59,9 @@ class FakePc:
             "/rc/stop": (200, {"stopped": True}),
             "/qc/start": (200, {"started": True, "name": "qwen-home", "url": QC_URL, "token": QC_TOKEN}),
             "/qc/stop": (200, {"stopped": True}),
+            # a listener without the agy session (lab-infra before 2026-12-21): the reply says nothing of it
+            "/agy/start": (404, {"error": "not found"}),
+            "/agy/stop": (404, {"error": "not found"}),
         }
         self.raises = False
 
@@ -309,7 +313,8 @@ def test_homelabon_requests_wake_and_reports_online_with_a_claude_session(rig):
     asyncio.run(homelab.announce_online(OWNER))
     link = SESSION_LINK.format(name="homelab-desktop", url=RC_URL)
     assert sent[1][1] == f"{HOMELAB_TAG} {PC_ONLINE}\n{link}"
-    assert pc.calls[-1][1].endswith("/rc/start?dir=desktop")
+    assert pc.calls[-2][1].endswith("/rc/start?dir=desktop")
+    assert pc.calls[-1][1].endswith("/agy/start?dir=desktop")
 
 
 def test_homelabon_retries_the_session_right_after_boot(rig):
@@ -494,7 +499,7 @@ def test_homelabrc_stop(rig):
     assert sent[0][1] == f"{HOMELAB_TAG} " + RC_STOPPED.format(name="homelab-desktop")
     pc.status_by_path["/rc/stop"] = (404, {"stopped": False})
     assert _post(gateway, _message("r7", "/homelabrc stop home")) == {"homelab": "rc-not-running"}
-    assert pc.calls[1][1].endswith("/rc/stop?dir=home")
+    assert pc.calls[2][1].endswith("/rc/stop?dir=home")
     assert sent[1][1] == f"{HOMELAB_TAG} " + RC_NOT_RUNNING.format(name="homelab-home")
 
 
@@ -1013,3 +1018,54 @@ def test_homelabon_nudges_after_a_homelaboff_too(rig):
     clock.value += 190
     homelab.tick()
     assert sent[1][1] == f"{HOMELAB_TAG} " + WAKE_NUDGE
+
+
+AGY_URL = "https://antigravity.google.com/remote"
+
+
+def test_homelabrc_also_starts_the_antigravity_session(rig):
+    gateway, _, _, sent, pc, _ = rig
+    pc.status_by_path["/rc/start"] = (200, {"started": True, "name": "homelab-desktop", "url": RC_URL})
+    pc.status_by_path["/agy/start"] = (200, {"started": True, "name": "agy-desktop", "url": AGY_URL,
+                                             "machine": "homelab-pc"})
+    assert _post(gateway, _message("g1", "/homelabrc")) == {"homelab": "rc-started"}
+    assert [urlsplit(c[1]).path for c in pc.calls] == ["/rc/start", "/agy/start"]
+    assert pc.calls[1][1].endswith("/agy/start?dir=desktop")
+    claude = RC_STARTED.format(name="homelab-desktop", url=RC_URL)
+    agy = AGY_STARTED.format(name="agy-desktop", url=AGY_URL, machine=AGY_MACHINE.format(machine="homelab-pc"))
+    assert sent[0][1] == f"{HOMELAB_TAG} {claude}\n{agy}"
+    pc.status_by_path["/agy/start"] = (409, {"started": False, "name": "agy-home", "url": AGY_URL, "machine": None})
+    _post(gateway, _message("g2", "/homelabrc home"))
+    assert sent[1][1].endswith("\n" + AGY_STARTED.format(name="agy-home", url=AGY_URL, machine=""))
+
+
+def test_homelabrc_agy_failure_never_hides_the_claude_link(rig):
+    gateway, _, _, sent, pc, _ = rig
+    pc.status_by_path["/rc/start"] = (200, {"started": True, "name": "homelab-desktop", "url": RC_URL})
+    pc.status_by_path["/agy/start"] = (500, {"started": False, "error": "line\nnot signed in"})
+    assert _post(gateway, _message("g3", "/homelabrc")) == {"homelab": "rc-started"}
+    assert sent[0][1] == (f"{HOMELAB_TAG} " + RC_STARTED.format(name="homelab-desktop", url=RC_URL)
+                          + "\n" + AGY_FAILED.format(error="not signed in"))
+
+
+def test_homelabrc_stop_ends_both(rig):
+    gateway, _, _, sent, pc, _ = rig
+    pc.status_by_path["/agy/stop"] = (200, {"stopped": True})
+    assert _post(gateway, _message("g4", "/homelabrc stop")) == {"homelab": "rc-stopped"}
+    assert [urlsplit(c[1]).path for c in pc.calls] == ["/rc/stop", "/agy/stop"]
+    assert sent[0][1] == (f"{HOMELAB_TAG} " + RC_STOPPED.format(name="homelab-desktop") + "\n"
+                          + AGY_STOPPED.format(name="agy-desktop"))
+    pc.status_by_path["/agy/stop"] = (404, {"stopped": False})
+    _post(gateway, _message("g5", "/homelabrc stop"))
+    assert sent[1][1] == f"{HOMELAB_TAG} " + RC_STOPPED.format(name="homelab-desktop")
+
+
+def test_homelabon_hands_over_both_sessions(rig):
+    _, _, _, sent, pc, homelab = rig
+    pc.status_by_path["/rc/start"] = (409, {"started": False, "name": "homelab-desktop", "url": RC_URL})
+    pc.status_by_path["/agy/start"] = (409, {"started": False, "name": "agy-desktop", "url": AGY_URL,
+                                             "machine": "homelab-pc"})
+    asyncio.run(homelab.announce_online(OWNER))
+    link = SESSION_LINK.format(name="homelab-desktop", url=RC_URL)
+    agy = AGY_STARTED.format(name="agy-desktop", url=AGY_URL, machine=AGY_MACHINE.format(machine="homelab-pc"))
+    assert sent[-1][1] == f"{HOMELAB_TAG} {PC_ONLINE}\n{link}\n{agy}"
