@@ -46,9 +46,9 @@ FLOORS = {
     "anyio": "4.16.0",
     "brotli": "1.2.1",
     "certifi": "2026.11.20",
-    "filelock": "4.3.3",
+    "filelock": "4.5.3",
     "fsspec": "2026.6.0",
-    "idna": "3.21",
+    "idna": "3.22",
     "oauthlib": "4.0.1",
     "pillow": "13.0.0",
     "pypdf": "6.18.0",
@@ -120,12 +120,39 @@ def test_audit_bumps_of_2026_12_are_applied(name, fixed):
     )
 
 
+AUDIT_BUMPS_2026_12_LATE = {
+    "transformers": "5.27.1",
+    "bitsandbytes": "0.51.0",
+    "scikit-learn": "1.10.0",
+    "fastapi": "0.168.0",
+    "uvicorn": "0.56.0",
+    "piper-tts": "1.9.1",
+    "ctranslate2": "4.9.3",
+}
+
+
+@pytest.mark.parametrize("name, fixed", sorted(AUDIT_BUMPS_2026_12_LATE.items()))
+def test_audit_bumps_of_2026_12_late_are_applied(name, fixed):
+    requirement = _requirements().get(name)
+    assert requirement is not None, f"{name} is not pinned in requirements.txt"
+    lowest = _lowest_allowed(requirement)
+    assert lowest is not None, f"{name} has no lower bound"
+    assert lowest >= Version(fixed), (
+        f"{name} may resolve to {lowest}, below the audit-fixed version {fixed}"
+    )
+
+
 def test_pi_gateway_fastapi_follows_the_audit():
     text = (ROOT / "deploy" / "pi" / "requirements.txt").read_text()
     match = re.search(r"^fastapi==([0-9.]+)", text, re.MULTILINE)
     assert match, "the Pi gateway no longer pins fastapi explicitly"
-    assert Version(match.group(1)) >= Version("0.165.2"), (
-        f"the Pi gateway fastapi pin {match.group(1)} is below the audit fix 0.165.2"
+    assert Version(match.group(1)) >= Version("0.168.0"), (
+        f"the Pi gateway fastapi pin {match.group(1)} is below the audit fix 0.168.0"
+    )
+    uvicorn_match = re.search(r"^uvicorn==([0-9.]+)", text, re.MULTILINE)
+    assert uvicorn_match, "the Pi gateway no longer pins uvicorn explicitly"
+    assert Version(uvicorn_match.group(1)) >= Version("0.56.0"), (
+        f"the Pi gateway uvicorn pin {uvicorn_match.group(1)} is below the audit fix 0.56.0"
     )
 
 
