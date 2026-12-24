@@ -477,6 +477,10 @@ class PendingReply:
     Snapshotted at ingest time, so a reply generated later (the relay path acks
     the gateway first and answers in the background) sees the conversation as it
     stood when the message arrived, not as it stands when the GPU is free.
+    ``preempt`` is True for group chats and DMs from other people (takes GPU1
+    back immediately and touches ``kaya_last_active``), False for the owner's
+    own DM (queues behind any running GPU1 borrower and never downgrades
+    ``idea-pipeline``).
     """
     msg: InboundMessage
     speaker: str
@@ -484,6 +488,7 @@ class PendingReply:
     asked: str
     recent: List[str]
     kwargs: Dict[str, Any]
+    preempt: bool = True
 
 
 class WhatsAppAdapter:
@@ -722,6 +727,7 @@ class WhatsAppAdapter:
         self._responder_takes_links = _accepts_kwarg(responder, "link_context")
         self._responder_takes_chat_id = _accepts_kwarg(responder, "chat_id")
         self._responder_takes_late_note = _accepts_kwarg(responder, "late_note")
+        self._responder_takes_preempt = _accepts_kwarg(responder, "preempt")
         self.tts_synthesize = tts_synthesize
         # What a reply sounds like is not what it looks like: emoji, markdown and
         # URLs are read out loud by Piper. Injected like tts_synthesize so the
@@ -1728,10 +1734,12 @@ class WhatsAppAdapter:
         # description is. Once it is "[Documento: nome — sinopse]" the message
         # log, the ingester, the router and retrieval need no changes, and the
         # group can ask about it a month later. Nothing is announced in the chat.
-        # While GPU1 is lent, media in a message nobody will answer is not read
-        # now: it gets a placeholder and waits for the card (src/chat/enrichment.py).
-        # Only a reply takes the card back (2026-10-26).
-        urgent = self._answer_expected(msg)
+        # While GPU1 is lent, media in a message nobody will answer (or in the
+        # owner's own DM, which waits for GPU1 instead of interrupting idea builds)
+        # is not read now: it gets a placeholder and waits for the card.
+        # Only a group chat or another person's DM takes the card back.
+        owner_dm = self.is_owner_dm(msg)
+        urgent = self._answer_expected(msg) and not owner_dm
         defer = (not urgent and not msg.from_me and bool(msg.media_url)
                  and self.enricher is not None and self.enricher.should_defer())
         parts: List[Dict[str, Any]] = []
@@ -1995,9 +2003,12 @@ class WhatsAppAdapter:
         late = self.late_note(msg)
         if late and self._responder_takes_late_note:
             kwargs["late_note"] = late
+        preempt = not owner_dm
+        if self._responder_takes_preempt:
+            kwargs["preempt"] = preempt
         asked = f"{quoted}\n{text}" if quoted else text
         return PendingReply(msg=msg, speaker=speaker, text=text, asked=asked,
-                            recent=recent, kwargs=kwargs)
+                            recent=recent, kwargs=kwargs, preempt=preempt)
 
     def complete(self, pending: PendingReply) -> Optional[Dict[str, Any]]:
         """Generate and deliver the answer to a message ``ingest_event`` accepted."""
@@ -2033,8 +2044,11 @@ class WhatsAppAdapter:
         if self.enricher is not None:
             # A voice note sent while GPU1 was lent, or the photo being quoted,
             # is heard before the answer; the snapshot is brought up to date.
+            # Non-preempting owner DMs never trigger prepare_urgent (which writes
+            # kaya_last_active), only resolving lines already filled.
             try:
-                self.enricher.before_reply(msg.chat_id, msg.reply_to_id or "")
+                if pending.preempt:
+                    self.enricher.before_reply(msg.chat_id, msg.reply_to_id or "")
                 pending.recent = [line for line in (self.enricher.resolve_line(line)
                                                     for line in pending.recent) if line]
             except Exception as exc:  # noqa: BLE001 — answer with what there is
@@ -2179,6 +2193,30 @@ class WhatsAppAdapter:
                 return _normalize_jid(f"{local}@c.us")
         return ""
 
+    def is_owner_dm(self, msg: "InboundMessage") -> bool:
+        """True only for a direct DM from the maintainer (never a group, never another user's DM).
+
+        Owner DMs wait behind any active GPU1 borrower (idea-pipeline's 2-card builder)
+        and never touch ``kaya_last_active`` so they cannot interrupt or downgrade builds.
+        """
+        if msg.is_group or msg.from_me:
+            return False
+        if self.maintainer and self.resolve_speaker(msg) == self.maintainer:
+            return True
+        owner = self.owner_jid()
+        if not owner:
+            return False
+        owner_digits = owner.split("@", 1)[0]
+        for cand in (msg.chat_id, msg.sender_id):
+            norm = _normalize_jid(cand)
+            if not norm:
+                continue
+            if norm == owner:
+                return True
+            if owner_digits.isdigit() and norm.split("@", 1)[0] == owner_digits:
+                return True
+        return False
+
     def called_wrong(self, msg: "InboundMessage") -> Optional[Dict[str, Any]]:
         """A group message calling one of the bot's answers wrong, as a 👎 record.
 
@@ -2236,8 +2274,8 @@ class WhatsAppAdapter:
         text = msg.text
         if not text.strip() and msg.media_url and (msg.media_mimetype or "").startswith("audio/") \
                 and self.transcribe is not None:
-            # He answers by voice as readily as by text (2026-11-19).
-            text = self._media("transcribe", msg.media_url, msg.media_mimetype, urgent=True) or ""
+            # He answers by voice as readily as by text (2026-11-19); never preempt GPU1.
+            text = self._media("transcribe", msg.media_url, msg.media_mimetype, urgent=False) or ""
         if not text.strip():
             return None
         try:

@@ -150,3 +150,95 @@ def test_broker_calls_name_kaya_in_the_user_agent(tmp_path, monkeypatch):
     monkeypatch.setattr(requests, "post", fake)
     ensure_model_loaded(_config(tmp_path, "http://b:8080/upstream/kaya"))
     assert seen and set(seen) == {"kaya"}
+
+
+def test_non_preempting_owner_dm_never_evicts_or_touches_activity_file(tmp_path, monkeypatch):
+    """Owner DMs wait for GPU1 borrowers instead of evicting them or writing kaya_last_active."""
+    from src.chat import inference_backend
+
+    monkeypatch.delenv("KAYA_LLAMA_URL", raising=False)
+    monkeypatch.delenv("KAYA_GPU1_LENT", raising=False)
+    monkeypatch.setattr(inference_backend, "_lent_cache", {"at": 0.0, "value": False})
+    posts, gets = [], []
+    running = ["qwen4-long-g1"]
+
+    def fake_get(url, **kwargs):
+        gets.append(url)
+        if url.endswith("/running"):
+            return _Resp({"running": [{"model": m, "state": "ready"} for m in running]})
+        return _Resp()
+
+    config = _config(tmp_path, "http://b:8080/upstream/kaya")
+    config["inference"]["broker"]["evict_before_use"] = ["*-g1"]
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(requests, "post", lambda url, **k: posts.append(url) or _Resp())
+
+    # While GPU1 is lent to qwen4-long-g1: returns False, zero unloads, no activity file written.
+    assert ensure_model_loaded(config, urgent=True, preempt=False) is False
+    assert posts == []
+    assert not (tmp_path / "active").exists()
+
+    # Once GPU1 is free: loads Kaya cleanly, still without writing kaya_last_active.
+    running[:] = []
+    monkeypatch.setattr(inference_backend, "_lent_cache", {"at": 0.0, "value": False})
+    assert ensure_model_loaded(config, urgent=True, preempt=False) is True
+    assert posts == []
+    assert gets[-1] == "http://b:8080/upstream/kaya/health"
+    assert not (tmp_path / "active").exists()
+
+
+def test_adapter_marks_only_owner_dm_as_non_preempting(tmp_path):
+    """Group chats (even from Gustavo) and DMs from other people keep preempt=True;
+    only Gustavo's direct DM gets preempt=False."""
+    from src.chat.waha_client import MockWahaClient
+    from src.chat.whatsapp_adapter import WhatsAppAdapter
+
+    seen_preempt = []
+
+    def responder(msg, speaker, recent, preempt=True, **kw):
+        seen_preempt.append((speaker, preempt))
+        return "ok"
+
+    cfg = {
+        "chat": {"maintainer": "Gustavo"},
+        "whatsapp": {
+            "sessions_dir": str(tmp_path / "sess"),
+            "prefs_dir": str(tmp_path / "prefs"),
+            "message_log_dir": str(tmp_path / "logs"),
+            "contacts": {"351911111111@c.us": "Gustavo", "646000000@lid": "Gustavo",
+                         "351922222222@c.us": "Rafa"},
+            "report_to": "351911111111@c.us",
+            "send_seen": False,
+            "group": {"respond_on_mention": True, "respond_on_reply": True},
+            "whitelist": {"enabled": False},
+        },
+    }
+    adapter = WhatsAppAdapter(responder, MockWahaClient(), cfg)
+
+    def _ev(mid, chat, sender, body, participant=None, mentioned=None):
+        payload = {"id": mid, "from": chat, "body": body, "fromMe": False, "timestamp": 2000}
+        if participant:
+            payload["participant"] = participant
+        if mentioned:
+            payload["_data"] = {"Info": {"Message": {"extendedTextMessage": {"contextInfo": {"mentionedJid": mentioned}}}}}
+            payload["mentionedIds"] = mentioned
+        return {"event": "message", "me": {"id": "351900000000@c.us"}, "payload": payload}
+
+    # 1. Owner DM (@c.us and @lid) -> preempt=False
+    p_owner = adapter.ingest_event(_ev("m1", "351911111111@c.us", "351911111111@c.us", "ola kaya"))
+    assert p_owner is not None and p_owner.preempt is False
+    assert p_owner.kwargs["preempt"] is False
+    p_owner_lid = adapter.ingest_event(_ev("m1b", "646000000@lid", "646000000@lid", "ola kaya lid"))
+    assert p_owner_lid is not None and p_owner_lid.preempt is False
+
+    # 2. Friend DM -> preempt=True
+    p_friend = adapter.ingest_event(_ev("m2", "351922222222@c.us", "351922222222@c.us", "ola kaya"))
+    assert p_friend is not None and p_friend.preempt is True
+    assert p_friend.kwargs["preempt"] is True
+
+    # 3. Group message (even sent by Gustavo!) -> preempt=True
+    p_group = adapter.ingest_event(_ev("m3", "120363000@g.us", "351911111111@c.us", "@Kaya diz ai",
+                                       participant="351911111111@c.us",
+                                       mentioned=["351900000000@c.us"]))
+    assert p_group is not None and p_group.preempt is True
+    assert p_group.kwargs["preempt"] is True

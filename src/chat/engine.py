@@ -480,6 +480,7 @@ class KayaEngine:
         link_context: str = "",
         chat_id: Optional[str] = None,
         late_note: str = "",
+        preempt: bool = True,
     ) -> "Reply":
         """Route, then answer. Returns the text plus the routing decision.
 
@@ -506,7 +507,8 @@ class KayaEngine:
         # Outside the lock: a cold load behind the broker takes seconds, and the
         # lock's acquire timeout is what everything else waits on.
         if isinstance(self.backend, (LlamaCppBackend, OllamaBackend)):
-            ensure_model_loaded(self.config)
+            if not ensure_model_loaded(self.config, urgent=True, preempt=preempt):
+                raise GpuBusyError("GPU1 is lent; non-preempting turn deferred")
         with gpu_section(self.config):
             # 1. What kind of message is this? Inside the lock, so the whole turn
             #    costs one acquisition. Never raises; falls back to `factual`.

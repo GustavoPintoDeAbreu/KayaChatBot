@@ -254,7 +254,7 @@ engine.system_prompt_factory = _prompt_for_turn
 
 def _responder(message: str, speaker: str, recent_lines, scope=None,
                exclude_from=None, summary: str = "", link_context: str = "",
-               chat_id: str = "", late_note: str = ""):
+               chat_id: str = "", late_note: str = "", preempt: bool = True):
     """Answer one message, returning the text AND how it was routed.
 
     ``respond`` (rather than ``generate_reply``) so the adapter can act on routed
@@ -272,6 +272,7 @@ def _responder(message: str, speaker: str, recent_lines, scope=None,
         message, speaker, recent_lines, _current_prompt(),
         scope=scope, exclude_from=exclude_from, summary=summary,
         link_context=link_context, chat_id=chat_id, late_note=late_note,
+        preempt=preempt,
     )
 
 
@@ -728,8 +729,9 @@ def _bio_paths():
 
 
 def _bio_list_generate(system: str, user: str) -> str:
-    """Kaya's model reading his answer: he is waiting, so it is loaded like a reply."""
-    ensure_model_loaded(config, urgent=True)
+    """Kaya's model reading his answer: owner DM, so never preempts GPU1 or touches kaya_last_active."""
+    if not ensure_model_loaded(config, urgent=True, preempt=False):
+        raise GpuBusyError("GPU1 is lent to an idea build")
     with gpu_section(config, timeout=60):
         return engine.backend.generate(
             [{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -982,6 +984,11 @@ _relay_state = RelayState(str(_wcfg.get("relay", {}).get("state_file", "data/rel
 _backlog = BacklogTracker()
 _relay_lock = asyncio.Lock()
 _reply_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="kaya-reply")
+# Owner DMs wait here when GPU1 is lent to idea-pipeline so they never interrupt or downgrade
+# 2-card builds and never block group chats or friends' DMs on `_reply_executor`.
+_owner_dm_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="kaya-owner-dm")
+OWNER_DM_WAIT_POLL_S = 10.0
+OWNER_DM_MAX_WAIT_S = 4 * 3600.0
 _pending_replies = 0
 _pending_lock = threading.Lock()
 
@@ -997,6 +1004,24 @@ def _complete_pending(pending: PendingReply, t0: float) -> None:
     finally:
         with _pending_lock:
             _pending_replies -= 1
+
+
+def _complete_owner_dm(pending: PendingReply, t0: float) -> None:
+    """Wait until GPU1 is free (without evicting or writing kaya_last_active), then reply."""
+    global _pending_replies
+    deadline = time.monotonic() + OWNER_DM_MAX_WAIT_S
+    waited = False
+    while gpu1_lent(config):
+        if not waited:
+            print("⏳ Owner DM queued: waiting for GPU1 borrower to finish (no preemption).")
+            waited = True
+        if time.monotonic() >= deadline:
+            print("⚠️  Owner DM wait timed out after 4h; dropping.")
+            return
+        time.sleep(OWNER_DM_WAIT_POLL_S)
+    with _pending_lock:
+        _pending_replies += 1
+    _complete_pending(pending, t0)
 
 
 def _check_relay_token(token: str) -> None:
@@ -1093,9 +1118,12 @@ async def relay(request: Request, x_relay_token: str = Header(default="")):
             result = await run_in_threadpool(adapter.complete, pending)
             _log_interaction_metrics(result, t0)
             return {"ack": envelope.seq, "handled": result is not None, **(result or {})}
-        with _pending_lock:
-            _pending_replies += 1
-        _reply_executor.submit(_complete_pending, pending, t0)
+        if not pending.preempt:
+            _owner_dm_executor.submit(_complete_owner_dm, pending, t0)
+        else:
+            with _pending_lock:
+                _pending_replies += 1
+            _reply_executor.submit(_complete_pending, pending, t0)
     elif pending is not None:
         _log_interaction_metrics(pending, t0)
     return {"ack": envelope.seq}
