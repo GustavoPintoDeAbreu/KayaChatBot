@@ -165,18 +165,24 @@ def gpu1_lent(config: Dict[str, Any]) -> bool:
     return value
 
 
-def ensure_model_loaded(config: Dict[str, Any], urgent: bool = True) -> bool:
+def ensure_model_loaded(config: Dict[str, Any], urgent: bool = True,
+                        preempt: bool = True) -> bool:
     """Make the serving model ready before GPU work. Best effort; never raises.
 
     ``urgent`` (a reply, or anything somebody is waiting for): behind the broker
     the model may be unloaded, or GPU1 may be lent to a coding model or a
     two-card model. llama-swap would evict those by itself when Kaya is
     requested, but it waits for their in-flight requests first, and a long agent
-    turn could then hold a WhatsApp reply for minutes. So the borrowers are
-    unloaded explicitly, then the model is loaded, and the time is recorded for
-    the broker's ``llm-use-g1``/``llm-use-big`` guards, which lend GPU1 only after
-    Kaya has been quiet for a while. Against a plain llama-server this only
-    records the time. Returns True.
+    turn could then hold a WhatsApp reply for minutes. So when ``preempt`` is
+    True (group chats and DMs from anyone other than the owner), borrowers are
+    unloaded explicitly, then the model is loaded, and ``kaya_last_active`` is
+    recorded for the broker's GPU1 lending guards.
+
+    When ``preempt`` is False (the owner's own DM, 2026-12-24): never writes
+    ``kaya_last_active`` (so ``idea-pipeline`` does not downgrade from 2-card
+    ``qwen4-long-g1`` to 1-card ``qwen4-g0``) and never evicts a running GPU1
+    borrower. Returns False while GPU1 is lent so the caller can wait in queue;
+    once GPU1 is free it warms the serving model and returns True.
 
     Not urgent (enrichment nobody asked for): never evicts and never records
     activity (2026-10-26: only a reply takes the card back). Returns whether
@@ -184,7 +190,11 @@ def ensure_model_loaded(config: Dict[str, Any], urgent: bool = True) -> bool:
     """
     if not urgent:
         return not gpu1_lent(config)
-    record_activity(config)
+    if not preempt:
+        if gpu1_lent(config):
+            return False
+    else:
+        record_activity(config)
     target = broker_target(resolve_server_url(config))
     if target is None:
         return True
@@ -192,10 +202,11 @@ def ensure_model_loaded(config: Dict[str, Any], urgent: bool = True) -> bool:
     bcfg = (config.get("inference", {}) or {}).get("broker", {}) or {}
     ollama = resolve_backend(config) == "ollama"
     try:
-        for borrower in _borrowers(_loaded(base), model, bcfg.get("evict_before_use", []) or []):
-            logger.info("unloading %s to take GPU1 back", borrower)
-            requests.post(f"{base}/api/models/unload/{borrower}", headers=_UA, timeout=60)
-        _lent_cache.update(at=0.0, value=False)
+        if preempt:
+            for borrower in _borrowers(_loaded(base), model, bcfg.get("evict_before_use", []) or []):
+                logger.info("unloading %s to take GPU1 back", borrower)
+                requests.post(f"{base}/api/models/unload/{borrower}", headers=_UA, timeout=60)
+            _lent_cache.update(at=0.0, value=False)
         load_timeout = float(bcfg.get("load_timeout", 300))
         if ollama:
             # A generate with no prompt loads the model and returns; /api/version
