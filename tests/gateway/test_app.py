@@ -1,4 +1,5 @@
 """The Pi gateway's two apps: webhook -> journal, offline reply, media, status."""
+import json
 import asyncio
 import datetime
 import sys
@@ -375,3 +376,15 @@ def test_reaction_double_delivery_is_one_row(rig):
     assert "seq" in first
     assert _post(gateway, event).json() == {"duplicate": True}
     assert gateway.journal.pending_count() == 1
+
+
+def test_public_requests_are_kept_with_the_visitors_address(rig):
+    gateway, *_ = rig
+    client = TestClient(gateway.public_app)
+    client.get("/", headers={"cf-connecting-ip": "203.0.113.7", "user-agent": "scan\nner"})
+    client.get("/.env", headers={"cf-connecting-ip": "203.0.113.7"})
+    TestClient(gateway.internal_app).get("/status")
+    lines = (Path(gateway.settings.data_dir) / "visits.log").read_text().splitlines()
+    rows = [json.loads(line) for line in lines]
+    assert [(r["ip"], r["path"], r["status"]) for r in rows] == [
+        ("203.0.113.7", "/", 200), ("203.0.113.7", "/.env", 404)]

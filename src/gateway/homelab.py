@@ -1,4 +1,4 @@
-"""The owner's ``/homelaboff``, ``/homelaboff_bruteforce``, ``/homelabon``, ``/homelabcycle``, ``/gamingoff``, ``/homelabrc`` and
+"""The owner's ``/homelaboff``, ``/homelaboff_bruteforce``, ``/homelabon``, ``/homelabcycle``, ``/gamingoff``, ``/siteson``, ``/sitesoff``, ``/homelabrc`` and
 ``/homelabqc`` DMs go to the PC's power listener, not to Kaya.
 
 The GPU PC has no automatic shutdown; Gustavo turns it off by hand, and this
@@ -64,6 +64,12 @@ WAKE_REQUEST_NAME = "pc-wake.request"
 GAMING_REQUEST_NAME = "gaming-off.request"
 GAMING_RESULT_NAME = "gaming-off.result"
 GAMING_RESULT_WAIT_SECONDS = 25
+# /siteson and /sitesoff (2026-12-28): lab-audit's night watch on the Pi takes the public sites
+# offline by itself when something looks like a break-in; these put them back, or take them down by
+# hand. Same hand-over as /gamingoff: a request file, then its one-word answer next to it.
+SITES_REQUEST_NAME = "public-sites.request"
+SITES_RESULT_NAME = "public-sites.result"
+SITES_WORDS = {"sites-on": "open", "sites-off": "close"}
 CONFIRM_WORDS = frozenset({"yes", "y", "sim", "s", "confirm", "confirmo"})
 CANCEL_WORDS = frozenset({"no", "n", "não", "nao", "cancel", "cancela", "cancelar", "stop", "para"})
 
@@ -98,6 +104,11 @@ GAMING_ALREADY_OFF = "The gaming PC isn't answering: it's probably already off."
 GAMING_FAILED = "Couldn't turn off the gaming PC ({error})."
 GAMING_NO_ANSWER = "Asked the Pi to turn off the gaming PC; no answer from it yet."
 GAMING_DECLINED = "OK, the gaming PC stays on."
+SITES_OPENED = "The public sites are back online."
+SITES_CLOSED = "The public sites are offline. WhatsApp still works. Send /siteson to put them back."
+SITES_FAILED = "That didn't work ({error}). The public sites may not have changed."
+SITES_NO_ANSWER = ("No answer from the night watch on the Pi, so I cancelled the request. "
+                   "The public sites are as they were.")
 # /homelabcycle (2026-11-25, his request: he will be abroad, and a crash can leave the PC hung on the
 # BIOS screen, where nothing in Linux can help). The GPU PC's Shelly plug is switched off with the
 # plug's own toggle_after, so it turns itself back on after CYCLE_OFF_SECONDS even if the Pi loses
@@ -245,6 +256,7 @@ class HomelabPower:
         self._send = send_text
         self._wake_request = Path(data_dir) / WAKE_REQUEST_NAME
         self._gaming_request = Path(data_dir) / GAMING_REQUEST_NAME
+        self._sites_request = Path(data_dir) / SITES_REQUEST_NAME
         self._now = now
 
     def _is_owner(self, msg: InboundMessage) -> bool:
@@ -279,6 +291,10 @@ class HomelabPower:
             return "on"
         if first == "/gamingoff":
             return "gaming-off"
+        if first == "/siteson":
+            return "sites-on"
+        if first == "/sitesoff":
+            return "sites-off"
         if first == "/homelabcycle":
             return "cycle"
         if first == "/homelabrc":
@@ -338,6 +354,8 @@ class HomelabPower:
             return {"homelab": "gaming-declined"}
         if kind == "confirm-gaming":
             return await self._gaming_off(msg)
+        if kind in SITES_WORDS:
+            return await self._sites(msg, SITES_WORDS[kind])
         if kind == "cycle":
             return await self._cycle_ask(msg)
         if kind == "decline-cycle":
@@ -613,15 +631,7 @@ class HomelabPower:
             await asyncio.to_thread(self._say, msg.chat_id, GAMING_FAILED.format(error=type(exc).__name__),
                                     msg.message_id)
             return {"homelab": "gaming-failed"}
-        outcome = ""
-        for _ in range(GAMING_RESULT_WAIT_SECONDS):
-            await self.pause(1)
-            try:
-                outcome = result.read_text().strip()
-            except OSError:
-                continue
-            if outcome:
-                break
+        outcome = await self._wait_result(result)
         word, _, detail = outcome.partition(" ")
         line = {"ok": GAMING_STARTED, "already": GAMING_ALREADY_STOPPING,
                 "unreachable": GAMING_ALREADY_OFF}.get(word)
@@ -629,6 +639,37 @@ class HomelabPower:
             line = GAMING_FAILED.format(error=detail or word) if word else GAMING_NO_ANSWER
         await asyncio.to_thread(self._say, msg.chat_id, line, msg.message_id)
         return {"homelab": f"gaming-{word or 'no-answer'}"}
+
+    async def _wait_result(self, result: Path) -> str:
+        """What the Pi's side wrote, or "" when nothing came in time."""
+        for _ in range(GAMING_RESULT_WAIT_SECONDS):
+            await self.pause(1)
+            try:
+                outcome = result.read_text().strip()
+            except OSError:
+                continue
+            if outcome:
+                return outcome
+        return ""
+
+    async def _sites(self, msg: InboundMessage, word: str) -> Dict[str, Any]:
+        """Ask the Pi's night watch to open or close the public sites. No confirmation: both undo
+        each other with one message."""
+        result = self._sites_request.with_name(SITES_RESULT_NAME)
+        try:
+            result.unlink(missing_ok=True)
+            self._sites_request.write_text(word)
+            outcome = await self._wait_result(result)
+            if not outcome:       # never leave an "open" lying around for a later start of the watch
+                self._sites_request.unlink(missing_ok=True)
+        except OSError as exc:
+            await asyncio.to_thread(self._say, msg.chat_id, SITES_FAILED.format(error=type(exc).__name__),
+                                    msg.message_id)
+            return {"homelab": "sites-failed"}
+        line = {"opened": SITES_OPENED, "closed": SITES_CLOSED, "": SITES_NO_ANSWER}.get(
+            outcome, SITES_FAILED.format(error=outcome))
+        await asyncio.to_thread(self._say, msg.chat_id, line, msg.message_id)
+        return {"homelab": f"sites-{outcome or 'no-answer'}"}
 
     async def _rc(self, msg: InboundMessage) -> Dict[str, Any]:
         words = (msg.text or "").strip().lower().split()[1:]
