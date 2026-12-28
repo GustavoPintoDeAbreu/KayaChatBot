@@ -388,3 +388,33 @@ def test_public_requests_are_kept_with_the_visitors_address(rig):
     rows = [json.loads(line) for line in lines]
     assert [(r["ip"], r["path"], r["status"]) for r in rows] == [
         ("203.0.113.7", "/", 200), ("203.0.113.7", "/.env", 404)]
+
+
+def test_public_app_serves_the_other_versions(rig, tmp_path):
+    """/portrait, /metro and /house are the same site: live numbers, a fresh form token, the
+    page's own policy; anything else at that depth is a 404."""
+    gateway, *_ = rig
+    ui = tmp_path / "ui"
+    ui.mkdir()
+    page = '<html><style>p{{}}</style><body>{}<input value="PROOF-TOKEN"></body></html>'
+    (ui / "metro.html").write_text(page.format("english"))
+    (ui / "metro-pt.html").write_text(page.format("portuguese"))
+    (ui / "metro-0a1b2c3d.js").write_text("console.log(1)")
+    (ui / "font-0a1b2c3d.woff2").write_bytes(b"wOF2")
+    (ui / "build.json").write_text("{}")
+    gateway.settings.ui_dir = str(ui)
+    client = TestClient(gateway.public_app)
+    for path, word in (("/metro", "english"), ("/pt/metro", "portuguese")):
+        response = client.get(path)
+        assert response.status_code == 200 and word in response.text
+        assert "window.KAYA_SHOWCASE" in response.text and "PROOF-TOKEN" not in response.text
+        policy = response.headers["content-security-policy"]
+        assert "font-src 'self'" in policy and "'unsafe-inline'" not in policy
+        assert response.headers["x-frame-options"] == "DENY"
+    script, font = client.get("/ui/metro-0a1b2c3d.js"), client.get("/ui/font-0a1b2c3d.woff2")
+    assert script.headers["content-type"].startswith("text/javascript")
+    assert font.headers["content-type"] == "font/woff2"
+    assert "immutable" in script.headers["cache-control"]
+    for path in ("/house", "/pt/house", "/talk", "/pt/nope", "/ui/build.json", "/ui/metro.html", "/metro/x"):
+        assert client.get(path).status_code == 404, path
+    assert TestClient(gateway.internal_app).get("/metro").status_code == 404

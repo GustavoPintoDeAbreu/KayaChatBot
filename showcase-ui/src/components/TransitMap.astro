@@ -1,0 +1,19 @@
+---
+import { kaya } from '../lib/data.js';
+import { strings } from '../i18n.js';
+import { LINES } from '../lib/map.js';
+const { plan, kind, lang } = Astro.props, data = kaya(lang), t = strings[lang].metro;
+const [w, h] = plan.box, [hx, hy] = plan.hub;
+---
+<svg class:list={['map', kind]} viewBox={`0 0 ${w} ${h}`} role="group" aria-label={t.map}>
+  {Object.entries(plan.paths).map(([id, d]) => <path class="rail" data-line={id} d={d} stroke={LINES[id].color} />)}
+  <g class="trains" aria-hidden="true">{Object.keys(plan.paths).map((id) => <g data-train={id}><rect x="-17" y="-6" width="34" height="12" rx="4" /><rect class="win" x="-11" y="-3" width="22" height="5" rx="1.5" /></g>)}</g>
+  {data.projects.map((p) => { const [x, y, dx, dy, a] = plan.at[p.id]; return (
+    <a class="stop" href={`#s-${p.id}`} data-id={p.id} data-group={p.group} aria-label={`${p.name}, ${t.lines[p.group]}`}>
+      <rect class="hit" x={a === 'start' ? x - 24 : a === 'end' ? x - 170 : x - 95} y={y - 27} width={a === 'middle' ? 190 : 194} height="54" />
+      <circle cx={x} cy={y} r={kind === 'wide' ? 13 : 9} stroke={LINES[p.group].color} />
+      <text x={x + dx} y={y + dy} text-anchor={a}>{p.short}</text>
+    </a>); })}
+  <g class="hub" transform={`translate(${hx} ${hy})`}><rect x="-66" y="-33" width="132" height="66" rx="33" /><g transform="translate(-52 -15.2) scale(.169)"><Fragment set:html={Astro.props.logo} /></g></g>
+  <circle class="rider" r={kind === 'wide' ? 15 : 11} />
+</svg>

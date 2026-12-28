@@ -1,0 +1,99 @@
+---
+import '@fontsource-variable/unbounded/index.css';
+import '@fontsource-variable/onest/index.css';
+import { kaya } from '../lib/data.js';
+import { strings, LINKEDIN, GITHUB, LOGIN } from '../i18n.js';
+import Switch from '../components/Switch.astro';
+import Logo from '../components/Logo.astro';
+import Contact from '../components/Contact.astro';
+const { lang } = Astro.props, s = strings[lang], t = s.house, rooms = t.rooms, data = kaya(lang);
+---
+<!doctype html>
+<html lang={lang === 'pt' ? 'pt-PT' : 'en'}>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{t.title}</title>
+<meta name="description" content={t.about}>
+</head>
+<body data-mode="night">
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="labels">
+  {rooms.map(([id, name]) => <a class="lab room" data-lab={id} href={`#${id}`}>{name}</a>)}
+  {data.projects.map((p) => <button class="lab" type="button" data-lab={p.id} data-room={p.group}>{p.name}</button>)}
+</div>
+<div id="bar"><Switch lang={lang} current="house" /></div>
+<header><a href="#top" class="brand"><Logo /></a><button id="lamp" type="button">{t.lamp}</button></header>
+<main>
+  <section id="top" data-view="all"><div class="txt"><h1>{t.h1}</h1><p>{t.intro}</p><p class="clock"></p><p class="go"><a class="btn" href="#talk">{t.go}</a><a href={LINKEDIN} target="_blank" rel="noopener noreferrer">LinkedIn</a><a href={GITHUB} target="_blank" rel="noopener noreferrer">GitHub</a></p></div></section>
+  {rooms.map(([id, name, text]) => <section id={id} data-view={id}><div class="txt"><h2>{name}</h2><p>{text}</p><ul>{data.projects.filter((p) => p.group === id).map((p) => <li><button type="button" data-open={p.id}><b>{p.name}</b><span data-stat={p.id}>{p.tag}</span></button></li>)}</ul></div></section>)}
+  <section id="story" data-view="end" class="tall"><div class="txt sheet"><img src="/img/gustavo.jpg" width="800" height="800" alt={s.photo}><h2>{t.story}</h2>{s.story.map((x) => <p>{x}</p>)}<h3>{t.rules}</h3>{s.principles.map(([a, b]) => <p><b>{a}.</b> {b}</p>)}</div></section>
+  <section id="contact" data-view="all"><div class="txt sheet"><h2>{t.bell}</h2><p>{t.ask}{s.offer}.</p><Contact t={s.form} button={t.ring} /><p class="end">© 2026 Gustavo Abreu <a href={LOGIN} rel="nofollow">Login</a></p></div></section>
+</main>
+<dialog id="card"><div></div></dialog>
+<style is:global>
+.sw{--sw:#1d1638;--sw-ink:#fff;--sw-on:#ffc93c;--sw-on-ink:#1d1638}#bar{position:fixed;inset:0 0 auto;z-index:4}
+:root{--ink:#1d1638;--sun:#ffc93c;--red:#f2433c}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-snap-type:y proximity}
+body{margin:0;font:1.0625rem/1.55 'Onest Variable',system-ui,sans-serif;background:#23124d;color:#fff;transition:color .5s}body[data-mode=day]{background:#ff9eb0;color:var(--ink)}
+::selection{background:var(--sun);color:var(--ink)}:focus-visible{outline:3px solid var(--sun);outline-offset:3px}[data-mode=day] :focus-visible{outline-color:var(--ink)}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.lab{position:absolute;left:0;top:0;border:0;background:var(--ink);color:#fff;font:600 1rem/1.2 'Onest Variable',sans-serif;border-radius:99px;padding:.55rem .95rem;min-height:40px;cursor:pointer;pointer-events:auto;white-space:nowrap;text-decoration:none;opacity:0;visibility:hidden;transition:opacity .35s,background .2s,color .2s}
+.lab::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:inherit;transform:translateX(-50%) rotate(45deg);z-index:-1}.lab.show{opacity:1;visibility:visible}.lab:hover,.lab:focus-visible{background:var(--sun);color:var(--ink);z-index:3}.room{background:#fff;color:var(--ink);font-family:'Unbounded Variable';font-weight:600}.room::after{display:none}
+header{position:fixed;inset:2.9rem 0 auto;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:1.2rem clamp(1.1rem,3.5vw,3rem);pointer-events:none}header>*{pointer-events:auto}.brand{background:#23124d;border-radius:99px;padding:.45rem 1.1rem;color:inherit;--logo-net:#6ea0ff;--logo-dot:#7ff6f2}[data-mode=day] .brand{background:#ffe3e7;--logo-net:#2a46c9;--logo-dot:var(--red)}.brand .logo{width:9rem}
+#lamp{font:inherit;font-weight:600;border:0;border-radius:99px;background:var(--sun);color:var(--ink);padding:.6rem 1.2rem;min-height:44px;cursor:pointer}
+main{position:relative;z-index:2;pointer-events:none}section{min-height:100svh;display:flex;align-items:center;padding:7.6rem clamp(1.1rem,3.5vw,3rem);scroll-snap-align:start}.txt{width:min(27rem,36vw);pointer-events:auto}
+h1,h2,h3{font-family:'Unbounded Variable',sans-serif;font-weight:700;line-height:1.06;letter-spacing:-.03em;margin:0;text-wrap:balance}h1{font-size:clamp(2.1rem,3.75vw,3.7rem)}h2{font-size:clamp(1.8rem,3vw,2.8rem)}h3{font-size:1.2rem;margin-top:2rem}
+.txt>p{font-size:1.15rem}.clock{font-weight:600}.go{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;align-items:center}.go a{color:inherit;font-weight:600;text-underline-offset:.2em;padding:.5rem 0}.go .btn{background:var(--red);color:#fff;border-radius:99px;padding:.85rem 1.7rem;text-decoration:none;background:#d42a24}.go .btn:hover{background:var(--sun);color:var(--ink)}
+.txt ul{list-style:none;margin:1.6rem 0 0;padding:0}.txt li button{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-top:1px solid #ffffff55;padding:.75rem 0;cursor:pointer;transition:padding .3s cubic-bezier(.2,.8,.2,1)}[data-mode=day] .txt li button{border-color:#1d163855}.txt:has(ul){background:#23124d;border-radius:1.4rem;padding:1.8rem 1.8rem 1rem}[data-mode=day] .txt:has(ul){background:#ffe3e7}.txt li b{display:block;font-size:1.15rem}.txt li button:hover{padding-left:.7rem}
+.sheet{background:#fff;color:var(--ink);border-radius:1.4rem;padding:clamp(1.3rem,2.6vw,2.4rem);width:min(34rem,46vw)}.sheet img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;object-position:50% 24%;border-radius:.9rem;margin-bottom:1.5rem;display:block}.sheet>p{font-size:1.0625rem}
+.cform{display:grid;gap:.3rem}.cform label{font-weight:600;margin-top:.5rem}.cform input,.cform textarea{font:inherit;color:inherit;border:2px solid var(--ink);border-radius:.7rem;padding:.7rem .85rem;background:#fff}.cform button{font:inherit;font-weight:700;justify-self:start;margin-top:1rem;border:0;border-radius:99px;background:#d42a24;color:#fff;padding:.8rem 2rem;cursor:pointer}.cnote{margin:.5rem 0 0;min-height:1.5em}.end{display:flex;justify-content:space-between}.end a{color:inherit}
+dialog{border:0;border-radius:1.4rem;padding:0;width:min(29rem,calc(100vw - 2rem));max-height:min(80svh,44rem);color:var(--ink);margin:auto auto auto clamp(1rem,3.5vw,3rem);box-shadow:0 30px 70px -20px #1d1638aa}dialog::backdrop{background:#1d163833}dialog>div{padding:1.8rem}dialog h2{font-size:1.6rem}dialog ol{padding-left:1.2rem}dialog strong{display:block;margin:.2rem 0}dialog small{font-size:1rem;color:#574f78;display:block;margin:1rem 0 1.3rem}dialog button{font:inherit;font-weight:700;border:0;border-radius:99px;background:var(--ink);color:#fff;padding:.7rem 1.5rem;cursor:pointer}
+@media(max-width:859px){.txt,.sheet{width:100%}section{align-items:flex-end;padding-bottom:1.6rem;padding-top:46svh}section[data-view]:not(.tall) .txt:not(.sheet){background:#23124d;border-radius:1.2rem;padding:1.2rem 1.2rem 1rem}[data-mode=day] section[data-view]:not(.tall) .txt:not(.sheet){background:#ffe3e7}h1{font-size:1.85rem}h2{font-size:1.6rem}.txt>p{font-size:1.0625rem;margin:.7rem 0}.txt ul{margin-top:.6rem}.txt li button{padding:.55rem 0}.lab{font-size:.875rem;padding:.35rem .7rem;min-height:32px}.brand .logo{width:7.4rem}dialog{margin:auto auto 1rem;max-height:62svh}#story{padding-top:52svh}html{scroll-snap-type:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;scroll-snap-type:none}*{transition:none!important}}
+</style>
+<script>
+  import { kaya, line, fill, pageLang } from '../lib/data.js';
+  import { strings } from '../i18n.js';
+  import { still } from '../lib/network.js';
+  import { house } from '../lib/house.js';
+  const lang = pageLang(), data = kaya(lang), s = strings[lang], t = s.house;
+  fill(data.projects, lang);
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], by = Object.fromEntries(data.projects.map((p) => [p.id, p]));
+  const labs = $$('.lab'), card = $('#card');
+  const now = new Date(), hour = +new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Lisbon' }).format(now), time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' }).format(now);
+  let mode = hour >= 8 && hour < 18 ? 'day' : 'night';
+  $('.clock').textContent = t.clock[mode](time);
+  document.body.dataset.mode = mode;
+  function place(at, room, W, H) {
+    const boxes = [], top = $('header').getBoundingClientRect().bottom;
+    labs.forEach((l) => {
+      const show = room === 'all' ? l.classList.contains('room') : l.dataset.room === room; l.classList.toggle('show', show); if (!show) return;
+      let [x, y] = at(l.dataset.lab); const w = l.offsetWidth, h = l.offsetHeight; x = Math.max(8, Math.min(W - w - 8, x - w / 2)); y = Math.max(top, y - h - 8);
+      const hits = () => boxes.some((b) => x < b[2] + 4 && x + w > b[0] - 4 && y < b[3] + 4 && y + h > b[1] - 4), y0 = y;
+      for (let i = 0; i < 9 && hits() && y > top; i++) y = Math.max(top, y - h * .62);
+      if (hits()) for (y = y0; hits(); ) y += h * .62;
+      boxes.push([x, y, x + w, y + h]); l.style.transform = `translate(${x}px,${y}px)`;
+    });
+  }
+  let home;
+  try { home = house($('#scene'), { labels: place, still: still(), mode }); } catch (e) { $('#scene').remove(); $('#labels').remove(); $('#lamp').remove(); }
+  $('#lamp')?.addEventListener('click', () => { mode = mode === 'day' ? 'night' : 'day'; document.body.dataset.mode = mode; home.light(mode); });
+  const views = $$('[data-view]');
+  const look = () => { const y = innerHeight * .5, s = views.find((e) => { const r = e.getBoundingClientRect(); return r.top <= y && r.bottom > y; }); if (s) home?.go(s.dataset.view); };
+  addEventListener('scroll', look, { passive: true }); look();
+  let from;
+  function open(id, el) {
+    const p = by[id], d = document.createElement('div'), add = (t, x, r = d) => { const e = document.createElement(t); e.textContent = x; r.append(e); return e; };
+    add('h2', p.name); add('p', p.desc); if (p.flow.length) { const o = add('ol', ''); p.flow.forEach((f) => add('li', f, o)); }
+    p.stats.forEach((x) => add('strong', line(x, lang))); add('small', `${s.runs}: ${p.runs}. ${s.built} ${p.built.join(', ')}.`);
+    const b = add('button', s.close); b.type = 'button'; b.onclick = () => card.close(); card.replaceChildren(d); from = el; home?.focus(id); card.showModal();
+  }
+  card.addEventListener('close', () => { home?.focus(null); from?.focus?.({ preventScroll: true }); });
+  card.addEventListener('click', (e) => { if (e.target === card) card.close(); });
+  labs.filter((l) => l.dataset.room).forEach((l) => l.addEventListener('click', () => open(l.dataset.lab, l)));
+  $$('[data-open]').forEach((b) => b.addEventListener('click', () => open(b.dataset.open, b)));
+  $('main').addEventListener('click', () => {});
+  document.addEventListener('click', (e) => { if (!home || card.open || e.target.closest('.txt,header,.lab,dialog')) return; const id = home.find(e); if (id) open(id); });
+</script>
+</body></html>

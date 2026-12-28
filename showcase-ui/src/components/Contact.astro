@@ -1,0 +1,13 @@
+---
+// Posts to the gateway like the original page's form: same fields, token and honeypot.
+const { t, button = t.send } = Astro.props;
+---
+<form class="cform" action="/contact" method="post">
+  <label for="c-name">{t.name}</label><input id="c-name" name="name" type="text" required maxlength="120" autocomplete="name">
+  <label for="c-email">{t.email}</label><input id="c-email" name="email" type="email" required maxlength="254" autocomplete="email">
+  <label for="c-msg">{t.message}</label><textarea id="c-msg" name="message" rows="4" required maxlength="2000"></textarea>
+  <input type="hidden" name="proof" value="PROOF-TOKEN">
+  <input class="hp" name="website" type="text" aria-hidden="true" tabindex="-1" autocomplete="off">
+  <button type="submit">{button}</button>
+</form>
+<style is:global>.cform .hp{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}</style>

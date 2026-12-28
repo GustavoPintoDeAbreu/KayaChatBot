@@ -1,4 +1,5 @@
 """Images and scripts for the public showcase page: one flat directory, a fixed set of types.
+The page's other versions (static/ui, built from showcase-ui/) follow the same rules.
 
 Stdlib only: the Pi gateway imports it (tests/gateway/test_torch_free.py, test_pi_image.py)."""
 from __future__ import annotations
@@ -15,6 +16,7 @@ ASSET_TYPES: Dict[str, str] = {
     ".webp": "image/webp",
     ".jpg": "image/jpeg",
     ".js": "text/javascript",
+    ".woff2": "font/woff2",
 }
 ASSET_HEADERS: Dict[str, str] = {
     "Cache-Control": "public, max-age=3600",
@@ -36,7 +38,11 @@ SECURITY_HEADERS: Dict[str, str] = {
     "Cross-Origin-Opener-Policy": "same-origin",
 }
 _INLINE = re.compile(r"<(script|style)>(.*?)</\1>", re.S)
-_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,63}\.(?:svg|png|webp|jpg|js)")
+_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,63}\.(?:svg|png|webp|jpg|js|woff2)")
+# The versions a visitor can pick next to the original page, at /<version> and /pt/<version>.
+UI_VERSIONS = ("portrait", "metro", "house")
+# Their files carry a content hash in the name, so a browser may keep them.
+UI_CACHE = "public, max-age=31536000, immutable"
 
 
 def asset_path(directory: Union[str, Path], name: str) -> Optional[Path]:
@@ -49,6 +55,14 @@ def asset_path(directory: Union[str, Path], name: str) -> Optional[Path]:
     if path.parent != base or not path.is_file():
         return None
     return path
+
+
+def ui_page(directory: Union[str, Path], version: str, lang: str = "en") -> Optional[Path]:
+    """The built page of one version in one language, or None for anything else."""
+    if version not in UI_VERSIONS:
+        return None
+    path = Path(directory) / (f"{version}-pt.html" if lang == "pt" else f"{version}.html")
+    return path if path.is_file() else None
 
 
 def media_type(path: Path) -> str:
@@ -65,7 +79,7 @@ def page_csp(html: str) -> str:
         hashes[kind].append(f"'sha256-{digest}'")
     return "; ".join([
         "default-src 'none'", "script-src 'self' " + " ".join(hashes["script"]),
-        "style-src 'self' " + " ".join(hashes["style"]), "img-src 'self' data:",
+        "style-src 'self' " + " ".join(hashes["style"]), "img-src 'self' data:", "font-src 'self'",
         # form-action 'self' since the "Get in touch" form POSTs to /contact on this origin.
         "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"]).replace("  ", " ")
 

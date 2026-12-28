@@ -101,6 +101,8 @@ class GatewaySettings:
     power_path: str = "/lab-infra/power.yaml"
     # The showcase page's images, served by the public app at /assets/<name>.
     assets_dir: str = "src/chat/static/showcase"
+    # The page's other versions (/portrait, /metro, /house) and their files at /ui/<name>.
+    ui_dir: str = "src/chat/static/ui"
     # The "Get in touch" form (POST /contact): WhatsApp is the zero-config channel — the DM is
     # derived from IDEA_OWNER_NUMBERS (GATEWAY_CONTACT_CHAT overrides it) — so nothing new has to
     # be filled. Email is the optional extra; the owner's own address (CONTACT_EMAIL_TO) stays a
@@ -136,6 +138,7 @@ class GatewaySettings:
             max_media_bytes=int(float(env.get("GATEWAY_MAX_MEDIA_MB", "50")) * 1024 * 1024),
             power_path=env.get("GATEWAY_POWER_FILE", "/lab-infra/power.yaml"),
             assets_dir=env.get("GATEWAY_ASSETS_DIR", "src/chat/static/showcase"),
+            ui_dir=env.get("GATEWAY_UI_DIR", "src/chat/static/ui"),
             contact_chat=env.get("GATEWAY_CONTACT_CHAT", "").strip(),
             contact_owner_numbers=tuple(
                 n.strip() for n in (env.get("CONTACT_OWNER_NUMBERS")
@@ -480,10 +483,9 @@ class Gateway:
                 response.headers.setdefault(key, value)
             return response
 
-        @app.get("/", response_class=HTMLResponse)
-        def landing() -> HTMLResponse:
-            page = Path(self.settings.landing_html)
-            if not page.exists():
+        def serve(page: Optional[Path]) -> HTMLResponse:
+            """A page of the site, with this week's numbers and a fresh form token in it."""
+            if page is None or not page.exists():
                 raise HTTPException(status_code=404)
             html = page.read_text(encoding="utf-8")
             view = showcase_metrics.build_view(showcase_metrics.fetch_public())
@@ -493,6 +495,19 @@ class Gateway:
             html = html.replace('value="PROOF-TOKEN"',
                                 f'value="{make_proof(self.contact_proof_key, self._now())}"')
             return HTMLResponse(html, headers={"Content-Security-Policy": static_assets.page_csp(html)})
+
+        @app.get("/", response_class=HTMLResponse)
+        def landing() -> HTMLResponse:
+            return serve(Path(self.settings.landing_html))
+
+        @app.get("/ui/{name}")
+        def ui_asset(name: str) -> FileResponse:
+            path = static_assets.asset_path(self.settings.ui_dir, name)
+            if path is None:
+                raise HTTPException(status_code=404)
+            return FileResponse(path, media_type=static_assets.media_type(path),
+                                headers={**static_assets.headers_for(path),
+                                         "Cache-Control": static_assets.UI_CACHE})
 
         @app.get("/assets/{name}")
         def asset(name: str) -> FileResponse:
@@ -544,6 +559,14 @@ class Gateway:
                                     fields["name"], fields["email"], fields["message"])
             lang = "pt" if request.headers.get("accept-language", "").lower().startswith("pt") else "en"
             return HTMLResponse(render_thanks(lang), headers=thanks_headers)
+
+        @app.get("/pt/{version}", response_class=HTMLResponse)
+        def version_pt(version: str) -> HTMLResponse:
+            return serve(static_assets.ui_page(self.settings.ui_dir, version, "pt"))
+
+        @app.get("/{version}", response_class=HTMLResponse)
+        def version_en(version: str) -> HTMLResponse:
+            return serve(static_assets.ui_page(self.settings.ui_dir, version))
 
         # No /status here since 2026-10-27: the page never read it, and it told anyone when the
         # PC was on. The LAN listener still serves it.
