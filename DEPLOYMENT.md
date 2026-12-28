@@ -22,6 +22,7 @@ kaya-prod / kaya-dev container — one process, two routes
    │
    ├─ /             public showcase page, no login
    │                src/chat/static/landing.html
+   ├─ /portrait /metro /house (and /pt/…)   its other versions, src/chat/static/ui
    │
    └─ /whatsapp/*   WAHA webhook — open by necessity
    ▼

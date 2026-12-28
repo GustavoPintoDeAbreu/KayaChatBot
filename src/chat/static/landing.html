@@ -30,6 +30,10 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);f
 .doc{display:none;position:relative;z-index:1}
 #page[data-lang="en"] .doc[data-lang="en"],
 #page[data-lang="pt"] .doc[data-lang="pt"]{display:block}
+#page[data-lang="en"] .vers[data-lang="pt"],#page[data-lang="pt"] .vers[data-lang="en"]{display:none}
+@media (max-width:899px){.vers span{display:none}.vers a:first-of-type{border-left:0}}
+@media (max-width:560px){.switches{left:.5rem;right:.5rem;gap:.4rem;justify-content:space-between}.switches .seg a,.switches .seg button{font-size:.75rem;letter-spacing:0;padding:.5rem .45rem}}
+@media (max-width:359px){.switches .seg a,.switches .seg button{font-size:.7rem;padding:.55rem .28rem}}
 .hero{padding:52svh 0 3rem}
 .hero .wrap{width:100%}
 .wordmark{display:block;width:min(100%,34rem);height:auto;margin:0 0 1.6rem}
@@ -59,6 +63,12 @@ strong{font-weight:650}
 .card span{font-size:.85rem;color:var(--muted)}
 footer{margin-top:4rem;padding:1.5rem 0 3rem;border-top:1px solid var(--rule);color:var(--faint);font-size:.85rem}
 .switches{position:fixed;top:1rem;right:1rem;z-index:20;display:flex;gap:.5rem}
+.vers a,.vers span{font-size:.82rem;font-family:var(--mono);letter-spacing:.04em;padding:.42rem .75rem;background:var(--surface);color:var(--muted);text-decoration:none}
+.vers a{border-left:1px solid var(--rule)}
+.vers span{color:var(--faint)}
+.vers a:hover{color:var(--ink)}
+.vers a[aria-current]{background:var(--teal);color:var(--on-accent)}
+.vers a:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 .seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
 .seg button{font:inherit;font-size:.82rem;font-family:var(--mono);letter-spacing:.04em;padding:.42rem .75rem;border:0;background:var(--surface);color:var(--muted);cursor:pointer}
 .seg button + button{border-left:1px solid var(--rule)}
@@ -203,6 +213,12 @@ figcaption{margin-top:.7rem;font-size:.86rem;color:var(--muted);max-width:42rem}
 </div>
 
 <div class="switches">
+<nav class="seg vers" data-lang="en" aria-label="UI version">
+  <span aria-hidden="true">UI version</span><a href="/" aria-current="page">Original</a><a href="/portrait">Portrait</a><a href="/metro">Metro</a><a href="/house">House</a>
+</nav>
+<nav class="seg vers" data-lang="pt" aria-label="Versão do site">
+  <span aria-hidden="true">Versão do site</span><a href="/" aria-current="page">Original</a><a href="/pt/portrait">Retrato</a><a href="/pt/metro">Metro</a><a href="/pt/house">Casa</a>
+</nav>
 <div class="seg" role="group" aria-label="Language">
   <button type="button" data-set="lang" data-value="en" aria-pressed="true">EN</button>
   <button type="button" data-set="lang" data-value="pt" aria-pressed="false">PT</button>

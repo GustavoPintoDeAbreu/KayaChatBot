@@ -1,0 +1,17 @@
+---
+// The bar on top of every version: which version, which language. The original page has its own.
+const { lang, current } = Astro.props;
+const pt = lang === 'pt', at = pt ? '/pt' : '';
+const versions = [['original', 'Original', `/?lang=${lang}`], ['portrait', pt ? 'Retrato' : 'Portrait', `${at}/portrait`], ['metro', 'Metro', `${at}/metro`], ['house', pt ? 'Casa' : 'House', `${at}/house`]];
+---
+<div class="sw">
+  <nav aria-label={pt ? 'Versão do site' : 'UI version'}><span aria-hidden="true">{pt ? 'Versão do site' : 'UI version'}</span>{versions.map(([id, name, href]) => <a href={href} aria-current={id === current ? 'page' : undefined}>{name}</a>)}</nav>
+  <nav aria-label={pt ? 'Língua' : 'Language'}><a href={`/${current}`} hreflang="en" lang="en" aria-label="English" aria-current={pt ? undefined : 'true'}>EN</a><a href={`/pt/${current}`} hreflang="pt" lang="pt" aria-label="Português" aria-current={pt ? 'true' : undefined}>PT</a></nav>
+</div>
+<style is:global>
+.sw{display:flex;justify-content:flex-end;align-items:center;gap:1.4rem;padding:.3rem clamp(1.1rem,3.5vw,3rem);background:var(--sw);color:var(--sw-ink);font-size:.95rem;line-height:1.2}
+.sw nav{display:flex;align-items:center;gap:.15rem}.sw span{margin-right:.5rem}
+.sw a{color:inherit;text-decoration:none;font-weight:600;padding:.6rem .75rem;border-radius:.5rem}.sw a:hover{text-decoration:underline}
+.sw a[aria-current]{background:var(--sw-on);color:var(--sw-on-ink)}
+@media(max-width:620px){.sw{justify-content:space-between;gap:.3rem;padding-inline:.4rem;font-size:.875rem}.sw span{display:none}.sw a{padding:.65rem .5rem}}
+</style>

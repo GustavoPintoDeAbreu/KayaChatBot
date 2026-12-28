@@ -80,6 +80,8 @@ COPY config.yaml /app/config.yaml
 COPY lab.yaml /app/lab.yaml
 # The user guide, so tests/test_command_registry.py can check it lists every command.
 COPY docs/how-to-use-kaya.md /app/docs/how-to-use-kaya.md
+# The site's other versions, so tests/test_site_versions.py can check the committed build matches.
+COPY showcase-ui/ /app/showcase-ui/
 COPY run_full_pipeline.py /app/
 
 # Create necessary directories

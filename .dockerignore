@@ -17,3 +17,6 @@ __pycache__/
 *.log
 *.jsonl
 node_modules/
+**/node_modules/
+showcase-ui/dist/
+showcase-ui/.astro/

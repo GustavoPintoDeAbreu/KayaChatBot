@@ -208,3 +208,9 @@ data/enrichment/
 reports/links/
 reports/stickers/
 reports/birthdays/
+
+# The showcase's other versions: sources and build stamp, all public.
+!showcase-ui/package.json
+!showcase-ui/package-lock.json
+!showcase-ui/src/data/kaya.json
+!src/chat/static/ui/build.json
