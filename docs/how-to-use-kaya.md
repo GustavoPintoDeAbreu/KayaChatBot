@@ -110,6 +110,8 @@ These are handled by the Pi gateway, so they work even while the PC is off:
 - `/homelaboff_bruteforce` — shut the PC down at once, skipping every wait (asks for a yes).
 - `/homelabon` — wake the PC (Wake-on-LAN) and send its Claude session link.
 - `/gamingoff` — turn the Windows gaming PC off (asks for a yes).
+- `/siteson` / `/sitesoff` — put the public sites back online, or take them offline (WhatsApp keeps
+  working). The night watch on the Pi takes them offline by itself when something looks like a break-in.
 - `/homelabcycle` — when the PC is stuck (frozen, or hung on the BIOS screen after a crash): its
   Shelly plug goes off for 10 s and comes back on by itself (asks for a yes, shows the plug's watts).
   The PC then starts by itself only if the BIOS AC BACK is set to Always On.

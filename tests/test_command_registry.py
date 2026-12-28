@@ -47,7 +47,7 @@ def test_a_group_never_sees_owner_commands_even_when_he_asks():
 def test_the_owners_dm_sees_everything():
     text = registry.help_text(LISTED, "dm", is_owner=True)
     assert "No grupo:" in text and "Por DM (só tu):" in text
-    for command in ("/bug", "/homelaboff", "/homelabon", "/gamingoff", "/homelabrc", "/homelabqc"):
+    for command in ("/bug", "/homelaboff", "/homelabon", "/gamingoff", "/siteson", "/sitesoff", "/homelabrc", "/homelabqc"):
         assert command in text
 
 

@@ -60,6 +60,7 @@ from src.chat.poll_votes import (POLL_VOTE_EVENTS, POLL_VOTE_FAILED_EVENTS,
 from src.gateway.journal import Journal
 from src.gateway.monitor import PcMonitor, PcState
 from src.gateway.schedule import PowerSchedule
+from src.gateway.visits import VisitLog
 
 logger = logging.getLogger(__name__)
 
@@ -465,10 +466,16 @@ class Gateway:
     def _build_public_app(self) -> FastAPI:
         """What the internet sees: the showcase page and its images, with security headers."""
         app = FastAPI(title="Kaya", docs_url=None, redoc_url=None, openapi_url=None)
+        visits = VisitLog(f"{self.settings.data_dir}/visits.log")
 
         @app.middleware("http")
         async def security_headers(request: Request, call_next):
-            response = await call_next(request)
+            try:
+                response = await call_next(request)
+            except Exception:
+                visits.add(request, 500, self._now())
+                raise
+            visits.add(request, response.status_code, self._now())
             for key, value in static_assets.SECURITY_HEADERS.items():
                 response.headers.setdefault(key, value)
             return response

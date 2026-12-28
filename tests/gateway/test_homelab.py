@@ -24,7 +24,8 @@ from src.gateway.homelab import (
     CYCLE_NOT_SET, CYCLE_NUDGE, CYCLE_OFF_SECONDS, CYCLE_ONLINE_WARNING, CYCLE_STARTED, WAKE_NUDGE_SECONDS,
     WAKE_SENT_UNARMED,
     GAMING_ASK, GAMING_STARTED, GAMING_ALREADY_STOPPING, GAMING_ALREADY_OFF,
-    GAMING_FAILED, GAMING_NO_ANSWER, GAMING_DECLINED)
+    GAMING_FAILED, GAMING_NO_ANSWER, GAMING_DECLINED,
+    SITES_CLOSED, SITES_FAILED, SITES_NO_ANSWER, SITES_OPENED)
 from src.gateway.monitor import PcMonitor, PcState
 
 BOT = "351900000000@c.us"
@@ -870,6 +871,36 @@ def test_gamingoff_is_the_owners_only(rig):
     gateway, _, _, sent, _, _ = rig
     result = _post(gateway, _message("g7", "/gamingoff", chat="351911111111@c.us"))
     assert "seq" in result and sent == []
+
+
+# ── /siteson, /sitesoff (2026-12-28): the Pi's night watch opens and closes the public sites ──
+@pytest.mark.parametrize("command, asked, answer, line, kind", [
+    ("/siteson", "open", "opened", SITES_OPENED, "sites-opened"),
+    ("/sitesoff", "close", "closed", SITES_CLOSED, "sites-closed"),
+    ("/siteson", "open", "error", SITES_FAILED.format(error="error"), "sites-error"),
+    ("/siteson", "open", None, SITES_NO_ANSWER, "sites-no-answer"),
+])
+def test_the_sites_switch(rig, command, asked, answer, line, kind):
+    gateway, _, _, sent, pc, homelab = rig
+    seen = []
+
+    async def pause(_seconds):
+        request = homelab._sites_request
+        if answer is not None and request.exists():
+            seen.append(request.read_text())
+            request.unlink()
+            request.with_name("public-sites.result").write_text(answer + "\n")
+    homelab.pause = pause
+    assert _post(gateway, _message("s1", command)) == {"homelab": kind}
+    assert sent[-1][1] == f"{HOMELAB_TAG} " + line and pc.calls == []
+    assert seen == ([asked] if answer else [])
+    assert not homelab._sites_request.exists()        # an unanswered "open" must not wait for later
+
+
+def test_the_sites_switch_is_the_owners_only(rig):
+    gateway, _, _, sent, _, homelab = rig
+    result = _post(gateway, _message("s2", "/siteson", chat="351911111111@c.us"))
+    assert "seq" in result and sent == [] and not homelab._sites_request.exists()
 
 
 # ── /homelabcycle (2026-11-25): power-cycle a stuck PC through its Shelly plug ────────────────
