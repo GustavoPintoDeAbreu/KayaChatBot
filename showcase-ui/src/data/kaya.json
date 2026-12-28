@@ -1,0 +1,980 @@
+{
+ "projects": [
+  {
+   "id": "kaya",
+   "group": "talk",
+   "opened": "2025-12",
+   "en": {
+    "name": "Friends agent",
+    "desc": "A member of my friends' WhatsApp group that never interrupts. It reads along, remembers years of conversation and answers when someone calls it: by text or by voice, about a photo, a voice note or a shared document. The group's messages never leave home.",
+    "how": [
+     "Answers when named or replied to; sorts each message into banter, a fact, a roast or a debate",
+     "Counts who talks most, sends the most stickers or stays up latest, straight from the history: the model plans what to count, even a stat nobody listed, and code counts it, so it only says numbers it counted",
+     "Retrieval over years of group history, with what it knows about each member; new facts about someone are kept only when two of the group's own messages say so, and anything personal waits for my yes",
+     "Voice in and voice out; reads photos, voice notes and PDFs, citing the page",
+     "/help lists what works in that chat, from one list every project adds its own commands to; a mistyped command gets the closest one"
+    ],
+    "built": [
+     "Gemma 4",
+     "Ollama",
+     "ChromaDB",
+     "BGE-M3",
+     "Whisper",
+     "Piper",
+     "FastAPI",
+     "Python"
+    ],
+    "runs": "Always on; a Raspberry Pi keeps the messages while the main machine sleeps",
+    "short": "Friends",
+    "tag": "Lives in my friends' group chat. Remembers years of it and answers when called.",
+    "flow": [
+     "A friend writes in the WhatsApp group",
+     "Kaya reads it and sorts it by intention",
+     "It retrieves what the group already said",
+     "It answers, text or voice"
+    ]
+   },
+   "pt": {
+    "name": "Agente dos amigos",
+    "desc": "Um membro do grupo de WhatsApp dos meus amigos que nunca se intromete. Lê tudo, lembra-se de anos de conversa e responde quando o chamam: por texto ou por voz, sobre uma foto, um áudio ou um documento partilhado. As mensagens do grupo nunca saem de casa.",
+    "how": [
+     "Responde quando a chamam ou lhe respondem; classifica cada mensagem: brincadeira, facto, roast ou debate",
+     "Conta quem fala mais, quem manda mais stickers ou quem fica acordado até mais tarde, a partir do histórico: o modelo decide o que contar, até uma estatística que ninguém listou, e o código conta, por isso só diz números que contou",
+     "Pesquisa em anos de conversa do grupo, com o que sabe de cada membro; um facto novo sobre alguém só fica quando duas mensagens do grupo o dizem, e o que é pessoal espera pelo meu sim",
+     "Voz à entrada e à saída; lê fotos, áudios e PDFs, citando a página",
+     "O /help mostra o que funciona naquela conversa, a partir de uma lista onde cada projeto põe os seus comandos; um comando mal escrito recebe o mais parecido"
+    ],
+    "built": [
+     "Gemma 4",
+     "Ollama",
+     "ChromaDB",
+     "BGE-M3",
+     "Whisper",
+     "Piper",
+     "FastAPI",
+     "Python"
+    ],
+    "runs": "Sempre ligada; uma Raspberry Pi guarda as mensagens enquanto a máquina principal dorme",
+    "short": "Amigos",
+    "tag": "Vive no grupo dos meus amigos. Lembra-se de anos de conversa e responde quando a chamam.",
+    "flow": [
+     "Um amigo escreve no grupo de WhatsApp",
+     "Kaya lê e classifica pela intenção",
+     "Procura no histórico do grupo",
+     "Responde, por texto ou por voz"
+    ]
+   }
+  },
+  {
+   "id": "lab-assistant",
+   "group": "talk",
+   "opened": "2026-10",
+   "en": {
+    "name": "Assistant agent",
+    "desc": "I talk to all of Kaya from my phone, with a voice note or a text in plain language. It answers questions straight away and asks for my yes before it changes anything.",
+    "how": [
+     "Voice notes are transcribed at home; Kaya picks the tool",
+     "Each project exposes its own MCP server: flights, prices, series, notes, Kaya itself",
+     "Questions are answered at once; changes wait for my yes",
+     "When the PC starts, a Claude and an Antigravity coding session are waiting for me on my phone"
+    ],
+    "built": [
+     "Qwen4",
+     "faster-whisper",
+     "MCP",
+     "Python"
+    ],
+    "runs": "On demand, from my WhatsApp",
+    "short": "Assistant",
+    "tag": "I send a voice note. It finds the right agent and answers.",
+    "flow": [
+     "A voice note arrives, by DM",
+     "Kaya transcribes it at home",
+     "Kaya picks the tool",
+     "It answers, or waits for my yes"
+    ]
+   },
+   "pt": {
+    "name": "Agente assistente",
+    "desc": "Falo com toda a Kaya pelo telemóvel, com um áudio ou uma mensagem em linguagem normal. Responde logo às perguntas e pede o meu sim antes de mudar seja o que for.",
+    "how": [
+     "Os áudios são transcritos em casa; Kaya escolhe a ferramenta",
+     "Cada projeto tem o seu servidor MCP: voos, preços, séries, notas, a própria Kaya",
+     "As perguntas têm resposta logo; as mudanças esperam pelo meu sim",
+     "Quando o PC liga, tenho à espera no telemóvel uma sessão de programação Claude e outra Antigravity"
+    ],
+    "built": [
+     "Qwen4",
+     "faster-whisper",
+     "MCP",
+     "Python"
+    ],
+    "runs": "Quando eu quiser, pelo meu WhatsApp",
+    "short": "Assistente",
+    "tag": "Mando um áudio. Encontra o agente certo e responde.",
+    "flow": [
+     "Chega um áudio, por DM",
+     "É transcrito em casa",
+     "Kaya escolhe a ferramenta",
+     "Responde, ou espera pelo teu sim"
+    ]
+   }
+  },
+  {
+   "id": "lab-notes",
+   "group": "talk",
+   "opened": "2026-10",
+   "en": {
+    "name": "Notes agent",
+    "desc": "I dictate a note, a recipe or a game tip on a walk and it lands on the right page of my notebook. Private sections stay locked, whatever the request.",
+    "how": [
+     "A dictated note lands on the right notebook page through Microsoft Graph",
+     "News clips: a screenshot, a one-line gist and the link",
+     "Every saved link gets a line on what it is about: a reel or video (Instagram, TikTok, YouTube, X…) from its caption and its speech, transcribed locally; a post, an article or a shop page from its own text. Several links in a row are confirmed with one yes",
+     "Work and credential pages are locked in the server itself"
+    ],
+    "built": [
+     "Microsoft Graph",
+     "OneNote",
+     "MCP",
+     "Python"
+    ],
+    "runs": "On demand, by voice",
+    "short": "Notes",
+    "tag": "I dictate on a walk, and it lands on the right page.",
+    "flow": [
+     "You dictate a note, or write it down, on WhatsApp",
+     "Kaya transcribes it",
+     "It lands on the right OneNote page"
+    ]
+   },
+   "pt": {
+    "name": "Agente de notas",
+    "desc": "Dito uma nota, uma receita ou uma dica de um jogo durante um passeio e ela vai parar à página certa do meu caderno. As secções privadas ficam fechadas, peça-se o que se pedir.",
+    "how": [
+     "Uma nota ditada vai para a página certa do caderno, pelo Microsoft Graph",
+     "Recortes de notícias: uma captura, o essencial numa linha e o link",
+     "Cada link guardado ganha uma linha sobre o que é: um reel ou vídeo (Instagram, TikTok, YouTube, X…) pela legenda e pela fala, transcrita localmente; um post, um artigo ou uma página de loja pelo próprio texto. Vários links seguidos confirmam-se com um só sim",
+     "As páginas do trabalho e de credenciais estão fechadas no próprio servidor"
+    ],
+    "built": [
+     "Microsoft Graph",
+     "OneNote",
+     "MCP",
+     "Python"
+    ],
+    "runs": "Quando eu quiser, por voz",
+    "short": "Notas",
+    "tag": "Dito durante um passeio e vai parar à página certa.",
+    "flow": [
+     "Ditas uma nota, ou escreves, no WhatsApp",
+     "É transcrita",
+     "Vai para a página certa do caderno"
+    ]
+   }
+  },
+  {
+   "id": "lab-browser",
+   "group": "talk",
+   "opened": "2026-11",
+   "en": {
+    "name": "Browser agent",
+    "desc": "A local model that uses my own browser for me, by voice: it reads my inbox, opens the third post on a forum, checks my HR portal. When something would be sent or posted, it stops, shows me the exact draft, and waits for one word from me. It also drafts Reddit comments, and answers to people who replied to mine, in my own voice.",
+    "how": [
+     "One action at a time, checked by rules in code, not by the model",
+     "Never types a password, stays on the sites I allow, banks are read-only",
+     "Tested on a fake site that tries to trick it, before it ever touches mine",
+     "Also reads Reddit in my Chrome for the notes server on the Pi, through a read-only relay"
+    ],
+    "built": [
+     "Qwen4",
+     "Python",
+     "Playwright",
+     "MCP"
+    ],
+    "runs": "When I ask, by voice or text",
+    "short": "Browser",
+    "tag": "Uses my own browser for me, and stops before anything is sent.",
+    "flow": [
+     "I ask by voice: reply to that post, how many unread emails",
+     "A local model works in my browser, one checked step at a time",
+     "It answers, or shows me the draft and waits for my word"
+    ]
+   },
+   "pt": {
+    "name": "Agente de browser",
+    "desc": "Um modelo local que usa o meu próprio browser por mim, por voz: lê o meu email, abre o terceiro post de um fórum, consulta o portal de RH. Quando algo ia ser enviado ou publicado, para, mostra-me o rascunho exato e espera por uma palavra minha. Também escreve rascunhos de comentários no Reddit, e respostas a quem respondeu aos meus, com a minha voz.",
+    "how": [
+     "Uma ação de cada vez, verificada por regras em código, não pelo modelo",
+     "Nunca escreve uma password, fica nos sites que eu permito, bancos só em leitura",
+     "Testado num site falso que o tenta enganar, antes de tocar nos meus",
+     "Também lê o Reddit no meu Chrome para o servidor de notas no Pi, por um relay só de leitura"
+    ],
+    "built": [
+     "Qwen4",
+     "Python",
+     "Playwright",
+     "MCP"
+    ],
+    "runs": "Quando eu peço, por voz ou texto",
+    "short": "Browser",
+    "tag": "Usa o meu browser por mim e para antes de enviar seja o que for.",
+    "flow": [
+     "Peço por voz: responde a esse post, quantos emails por ler",
+     "Um modelo local trabalha no meu browser, um passo verificado de cada vez",
+     "Responde, ou mostra-me o rascunho e espera pela minha palavra"
+    ]
+   }
+  },
+  {
+   "id": "idea-pipeline",
+   "group": "build",
+   "opened": "2026-09",
+   "en": {
+    "name": "Idea pipeline agent",
+    "desc": "I send an idea from my phone, by voice or text, with a link or a photo if I have one. A planning agent asks the questions it needs and writes the plan; an implementation agent builds it in a sandbox with no network; a QA agent reviews it and opens a draft pull request for my yes. This page started that way.",
+    "how": [
+     "A link or a photo comes along: it reads Reddit posts, YouTube videos and Instagram, TikTok, X or Facebook reels (their speech transcribed by Whisper), and looks at photos; the models that cannot see get a local vision model's description instead",
+     "A planning agent maps the idea to the right repository and asks its questions on WhatsApp",
+     "The implementation agent writes the code in a sandbox with no network, tests included",
+     "A QA agent grades it, runs up to three automatic fix rounds, and opens the pull request for my review",
+     "A pull request that brings in a new third-party GitHub repository has it checked for the signs of a fake project first, and one WhatsApp a day lists what has waited on me for more than a day"
+    ],
+    "built": [
+     "Claude Opus",
+     "DeepSeek",
+     "GLM",
+     "Qwen4",
+     "Strata",
+     "Qwen3-VL",
+     "Whisper",
+     "Claude Code",
+     "Docker",
+     "GitHub"
+    ],
+    "runs": "Whenever I send an idea, day or night",
+    "short": "Idea pipeline",
+    "tag": "An idea from my phone comes back as a pull request.",
+    "flow": [
+     "I send an idea from my phone, by voice",
+     "A planning agent asks the questions and writes a plan",
+     "The implementation agent builds it in a sandbox",
+     "A QA agent reviews it and opens a pull request for my review"
+    ]
+   },
+   "pt": {
+    "name": "Agente do pipeline de ideias",
+    "desc": "Envio uma ideia pelo telemóvel, com um link ou uma foto se tiver. Os agentes fazem-me as perguntas de que precisam, escrevem um plano, constroem-no numa sandbox isolada, revêem o próprio trabalho e abrem um rascunho para eu aprovar. Esta página começou assim.",
+    "how": [
+     "Um link ou uma foto vêm junto: lê posts do Reddit, vídeos do YouTube e reels do Instagram, TikTok, X ou Facebook (com a fala transcrita pelo Whisper), e olha para as fotos; os modelos que não veem imagens recebem a descrição de um modelo de visão local",
+     "Um agente de planeamento liga a ideia ao repositório certo e faz as perguntas pelo WhatsApp",
+     "O agente de implementação escreve o código numa sandbox sem rede, com testes",
+     "Um agente de QA avalia-o, faz até três rondas de correção automática e abre o pull request para eu rever",
+     "Um pull request que traga um repositório novo de terceiros do GitHub só avança depois de este ser verificado quanto a sinais de projeto falso, e um WhatsApp por dia lista o que está à minha espera há mais de um dia"
+    ],
+    "built": [
+     "Claude Opus",
+     "DeepSeek",
+     "GLM",
+     "Qwen4",
+     "Strata",
+     "Qwen3-VL",
+     "Whisper",
+     "Claude Code",
+     "Docker",
+     "GitHub"
+    ],
+    "runs": "Sempre que envio uma ideia, de dia ou de noite",
+    "short": "Pipeline de ideias",
+    "tag": "Uma ideia enviada do telemóvel volta como pull request.",
+    "flow": [
+     "Envio uma ideia pelo telemóvel, por voz ou texto",
+     "Um agente de planeamento faz as perguntas e escreve um plano",
+     "O agente de implementação constrói-o numa sandbox",
+     "Um agente de QA revê-o e abre um pull request para eu rever"
+    ]
+   }
+  },
+  {
+   "id": "lab-medic",
+   "group": "build",
+   "opened": "2026-10",
+   "en": {
+    "name": "Medic agent",
+    "desc": "Throughout the day it reads every project's logs and opens every website the way a visitor would. When the same error keeps coming back in my own code, or a scraper stops reading a site, it proposes a fix, and nothing ships until I say yes.",
+    "how": [
+     "Reads every service's logs and opens each site in a headless browser",
+     "Fingerprints errors and sets outside hiccups aside",
+     "Watches the dashboard's warnings too: a scraper whose page changed gets a fix built from the failing page, and a site that blocks it gets one smarter try before it backs off",
+     "A bug that keeps coming back becomes a fix pull request, at most two a day"
+    ],
+    "built": [
+     "Playwright",
+     "Qwen4",
+     "Python"
+    ],
+    "runs": "Every 30 minutes through the day",
+    "short": "Medic",
+    "tag": "Reads every log, opens every site and proposes the fix.",
+    "flow": [
+     "It reads every log and site",
+     "It fingerprints the errors",
+     "A recurring bug becomes a fix",
+     "Nothing ships until you say yes"
+    ]
+   },
+   "pt": {
+    "name": "Agente médico",
+    "desc": "Ao longo do dia lê os registos de todos os projetos e abre cada site como um visitante. Quando o mesmo erro volta no meu próprio código, ou um scraper deixa de ler um site, propõe uma correção, e nada sai sem o meu sim.",
+    "how": [
+     "Lê os registos de cada serviço e abre cada site num browser sem ecrã",
+     "Dá uma impressão digital a cada erro e põe de lado as falhas de fora",
+     "Também vigia os avisos do painel: um scraper cuja página mudou recebe uma correção feita a partir da página que falhou, e um site que o bloqueia tem mais uma tentativa antes de o deixar em paz",
+     "Um erro que volta torna-se um pull request de correção, no máximo dois por dia"
+    ],
+    "built": [
+     "Playwright",
+     "Qwen4",
+     "Python"
+    ],
+    "runs": "De 30 em 30 minutos, ao longo do dia",
+    "short": "Médico",
+    "tag": "Lê todos os registos, abre todos os sites e propõe a correção.",
+    "flow": [
+     "Lê os registos e os sites",
+     "Dá uma impressão digital aos erros",
+     "Um erro recorrente vira correção",
+     "Nada sai sem o teu sim"
+    ]
+   }
+  },
+  {
+   "id": "labwatch",
+   "group": "build",
+   "opened": "2026-09",
+   "en": {
+    "name": "Dashboard",
+    "desc": "One page for all of Kaya: what is running, what each project did this week, the energy it used and what it cost. It is also the map other agents read before they build anything, so they reuse what already exists.",
+    "how": [
+     "Electricity measured at the wall, priced with my real tariff",
+     "Splits each electricity bill so the lab pays its own share every month, with what it would cost at full price",
+     "Every model's tokens, local or hosted, and what the same work would cost elsewhere",
+     "Maps every project, component and model in an interactive knowledge graph with a grounded Q&A agent that cites only verified nodes, so other agents reuse what already exists",
+     "Watches the PC come back by itself after a crash or a freeze, with the graphics cards rested for 30 minutes",
+     "Tests every new local model and inference engine on my own ideas before giving it a job; Qwen4 on Strata runs all everyday builds on one graphics card without borrowing Kaya's card, and scales to a higher-precision build across two cards for deep planning — roughly twice the speed of the older engine",
+     "And a lot of other metrics"
+    ],
+    "built": [
+     "FastAPI",
+     "SQLite",
+     "uPlot",
+     "MCP",
+     "Qwen4",
+     "Python"
+    ],
+    "runs": "Every 10 seconds",
+    "short": "Dashboard",
+    "tag": "What is running, what it did and what it cost.",
+    "flow": [
+     "An agent samples the machines",
+     "A hub keeps the numbers in memory",
+     "Money, power and tokens are worked out",
+     "One dashboard shows it all"
+    ]
+   },
+   "pt": {
+    "name": "Painel",
+    "desc": "Uma página para toda a Kaya: o que está a correr, o que cada projeto fez esta semana, a energia que gastou e quanto custou. É também o mapa que os outros agentes leem antes de construir, para reutilizarem o que já existe.",
+    "how": [
+     "Eletricidade medida na tomada, com o preço do meu tarifário",
+     "Divide cada fatura da luz para o laboratório pagar a sua parte todos os meses, e mostra quanto custaria a preço cheio",
+     "Cada token de cada modelo, local ou na nuvem, e quanto custaria o mesmo trabalho noutro lado",
+     "Mapeia cada projeto, componente e modelo num grafo de conhecimento interativo com um agente de perguntas e respostas que só cita nós verificados, para os outros agentes reutilizarem o que já existe",
+     "Acompanha o PC a recuperar sozinho de um crash ou de um bloqueio, com as placas gráficas em pausa 30 minutos",
+     "Testa cada modelo local e motor de inferência nas minhas próprias ideias antes de lhe dar trabalho; o Qwen4 em Strata trata das tarefas do dia a dia numa só placa gráfica sem pedir a da Kaya emprestada, e sobe para uma versão de maior precisão em duas placas para planeamento profundo — cerca do dobro da velocidade do motor anterior",
+     "E muitas outras métricas"
+    ],
+    "built": [
+     "FastAPI",
+     "SQLite",
+     "uPlot",
+     "MCP",
+     "Qwen4",
+     "Python"
+    ],
+    "runs": "De 10 em 10 segundos",
+    "short": "Painel",
+    "tag": "O que está a correr, o que fez e quanto custou.",
+    "flow": [
+     "Um agente recolhe das máquinas",
+     "Um hub guarda os números em memória",
+     "Dinheiro, energia e tokens são calculados",
+     "Um painel mostra tudo"
+    ]
+   }
+  },
+  {
+   "id": "flight-deals",
+   "group": "scout",
+   "opened": "2026-09",
+   "en": {
+    "name": "Flights watcher",
+    "desc": "Watches return fares from Lisbon, short and long haul, and sends one message a day when something is genuinely cheap.",
+    "how": [
+     "Airline sites and a meta-search, short and long haul",
+     "Remembers what each trip usually costs and flags the outliers",
+     "Long haul only on holiday windows, in each destination's good season"
+    ],
+    "built": [
+     "Python",
+     "SQLite",
+     "FastAPI",
+     "htmx",
+     "Playwright"
+    ],
+    "runs": "Several sweeps a day, one message",
+    "short": "Flights watcher",
+    "tag": "Knows what each trip usually costs, so it knows when one is cheap.",
+    "flow": [
+     "It sweeps airline prices",
+     "Compares to what each trip usually costs",
+     "Flags the outliers",
+     "One message a day when it's cheap"
+    ]
+   },
+   "pt": {
+    "name": "Vigia de voos",
+    "desc": "Vigia os preços de ida e volta a partir de Lisboa, curto e longo curso, e manda uma mensagem por dia quando há algo mesmo barato.",
+    "how": [
+     "Sites das companhias e um meta-buscador, curto e longo curso",
+     "Lembra-se de quanto cada viagem costuma custar e assinala as exceções",
+     "Longo curso só em janelas de feriados, na boa época de cada destino"
+    ],
+    "built": [
+     "Python",
+     "SQLite",
+     "FastAPI",
+     "htmx",
+     "Playwright"
+    ],
+    "runs": "Várias pesquisas por dia, uma mensagem",
+    "short": "Vigia de voos",
+    "tag": "Sabe quanto costuma custar cada viagem, por isso sabe quando está barata.",
+    "flow": [
+     "Pesquisa preços de voos",
+     "Compara com o custo habitual",
+     "Assinala as exceções",
+     "Uma mensagem por dia quando é barato"
+    ]
+   }
+  },
+  {
+   "id": "price-scout",
+   "group": "scout",
+   "opened": "2026-10",
+   "en": {
+    "name": "Prices watcher",
+    "desc": "Follows the things I want to buy across several shops, keeps their price history and tells me when one hits my target or a new low.",
+    "how": [
+     "Several shops, matched by EAN and model number, sellers I trust only",
+     "Spec searches: any product that meets the spec, not one listing",
+     "A second-hand tab: new listings, the usual asking price and what sold"
+    ],
+    "built": [
+     "Python",
+     "Playwright",
+     "SQLite",
+     "FastAPI"
+    ],
+    "runs": "Daily",
+    "short": "Prices watcher",
+    "tag": "Follows what I want to buy and tells me when to buy it.",
+    "flow": [
+     "It follows the items you want",
+     "Keeps each price history",
+     "A target or a new low is hit",
+     "You get a ping"
+    ]
+   },
+   "pt": {
+    "name": "Vigia de preços",
+    "desc": "Segue o que quero comprar em várias lojas, guarda o histórico de preços e avisa-me quando chega ao meu alvo ou a um novo mínimo.",
+    "how": [
+     "Várias lojas, comparadas por EAN e número de modelo, só vendedores de confiança",
+     "Pesquisa por especificação: qualquer produto que a cumpra, não um anúncio",
+     "Um separador de usados: anúncios novos, o preço habitual e o que se vendeu"
+    ],
+    "built": [
+     "Python",
+     "Playwright",
+     "SQLite",
+     "FastAPI"
+    ],
+    "runs": "Todos os dias",
+    "short": "Vigia de preços",
+    "tag": "Segue o que quero comprar e diz-me quando comprar.",
+    "flow": [
+     "Segue os artigos que queres",
+     "Guarda o histórico de preços",
+     "Atinge o alvo ou um novo mínimo",
+     "Recebes um aviso"
+    ]
+   }
+  },
+  {
+   "id": "series-watch",
+   "group": "scout",
+   "opened": "2026-10",
+   "en": {
+    "name": "Series watcher",
+    "desc": "Follows my series and the big franchise slates, and messages me when a season is confirmed, gets a date or comes out, with where to watch it.",
+    "how": [
+     "Official release data only, no guessing",
+     "Confirmed, dated, released (with where to stream in Portugal) or ended",
+     "Add a show; a digest on the first of each month"
+    ],
+    "built": [
+     "Python",
+     "SQLite",
+     "FastAPI",
+     "MCP"
+    ],
+    "runs": "Daily",
+    "short": "Series watcher",
+    "tag": "Tells me when a season is confirmed, dated or out.",
+    "flow": [
+     "It watches the release slates",
+     "A season is confirmed, dated or out",
+     "You get told, with where to watch"
+    ]
+   },
+   "pt": {
+    "name": "Vigia de séries",
+    "desc": "Segue as minhas séries e os grandes universos, e avisa-me quando uma temporada é confirmada, ganha data ou estreia, com onde ver.",
+    "how": [
+     "Só dados oficiais de estreias, sem palpites",
+     "Confirmada, com data, estreada (com onde ver em Portugal) ou terminada",
+     "Junto uma série; um resumo no dia 1 de cada mês"
+    ],
+    "built": [
+     "Python",
+     "SQLite",
+     "FastAPI",
+     "MCP"
+    ],
+    "runs": "Todos os dias",
+    "short": "Vigia de séries",
+    "tag": "Avisa-me quando uma temporada é confirmada, ganha data ou estreia.",
+    "flow": [
+     "Vigia os calendários de estreias",
+     "Uma temporada é confirmada, datada ou estreia",
+     "Ficas a saber, com onde ver"
+    ]
+   }
+  },
+  {
+   "id": "game-alerts",
+   "group": "scout",
+   "opened": "2026-10",
+   "en": {
+    "name": "Games watcher",
+    "desc": "Watches official game news and Reddit for the limited-time events I care about, and pings me when one is announced, talked about, or goes live.",
+    "how": [
+     "Official news, plus the newest posts in the game's Reddit communities, where XP weekends show up first",
+     "Limited-time events: bonus XP weekends (2x, 3x, 4x…), special modes like URF",
+     "Big releases: the moment GTA 6 is announced for PC, from Rockstar's own page and Steam",
+     "A ping when announced and again at go-live, in Lisbon time"
+    ],
+    "built": [
+     "Python",
+     "RSS"
+    ],
+    "runs": "Reddit every 3 hours, official news daily, and around each event",
+    "short": "Games watcher",
+    "tag": "Catches limited-time game events before they end.",
+    "flow": [
+     "It watches game news and Reddit",
+     "A limited-time event is announced or talked about",
+     "You get a ping, then another at go-live"
+    ]
+   },
+   "pt": {
+    "name": "Vigia de jogos",
+    "desc": "Vigia as notícias oficiais dos jogos e o Reddit à procura dos eventos temporários que me interessam, e avisa-me quando um é anunciado, quando se fala dele, ou quando começa.",
+    "how": [
+     "Notícias oficiais, e os posts mais recentes nas comunidades do jogo no Reddit, onde os fins de semana de XP aparecem primeiro",
+     "Eventos temporários: fins de semana de XP extra (2x, 3x, 4x…), modos especiais como o URF",
+     "Grandes lançamentos: o momento em que o GTA 6 é anunciado para PC, pela página da Rockstar e pelo Steam",
+     "Um aviso no anúncio e outro no arranque, à hora de Lisboa"
+    ],
+    "built": [
+     "Python",
+     "RSS"
+    ],
+    "runs": "Reddit de 3 em 3 horas, notícias oficiais todos os dias, e à volta de cada evento",
+    "short": "Vigia de jogos",
+    "tag": "Apanha os eventos temporários dos jogos antes de acabarem.",
+    "flow": [
+     "Vigia as notícias dos jogos e o Reddit",
+     "Um evento temporário é anunciado ou comentado",
+     "Recebes um aviso, e outro no arranque"
+    ]
+   }
+  },
+  {
+   "id": "paywatch",
+   "group": "scout",
+   "opened": "2026-11",
+   "en": {
+    "name": "Payslip checker",
+    "desc": "Reads my monthly payslip as soon as it arrives and checks it against the Portuguese tax and Social Security rules and the days I actually worked, then drafts a note for HR when something doesn't add up. No AI ever reads the payslip.",
+    "how": [
+     "Tax withholding, Social Security, meal allowance and sick days, rule by rule",
+     "Days worked cross-checked between the HR portal, my calendar and the payslip itself",
+     "A missing or wrong payslip becomes a note ready to send to HR"
+    ],
+    "built": [
+     "Python",
+     "SQLite",
+     "FastAPI",
+     "Playwright",
+     "MCP"
+    ],
+    "runs": "Daily, one message per payslip",
+    "short": "Payslip checker",
+    "tag": "Checks my payslip line by line. No AI ever reads it.",
+    "flow": [
+     "The payslip arrives by email",
+     "Each line is checked against the rules and the days I worked",
+     "All good, or a note ready for HR"
+    ]
+   },
+   "pt": {
+    "name": "Verificador de recibos",
+    "desc": "Lê o meu recibo de vencimento assim que chega e confere-o com as regras do IRS e da Segurança Social e com os dias que trabalhei de facto; quando algo não bate certo, prepara uma nota para os RH. Nenhuma IA lê o recibo.",
+    "how": [
+     "Retenção de IRS, Segurança Social, subsídio de refeição e baixas, regra a regra",
+     "Dias trabalhados cruzados entre o portal de RH, o meu calendário e o próprio recibo",
+     "Um recibo em falta ou errado vira uma nota pronta a enviar aos RH"
+    ],
+    "built": [
+     "Python",
+     "SQLite",
+     "FastAPI",
+     "Playwright",
+     "MCP"
+    ],
+    "runs": "Todos os dias, uma mensagem por recibo",
+    "short": "Verificador de recibos",
+    "tag": "Confere o meu recibo de vencimento linha a linha. Nenhuma IA o lê.",
+    "flow": [
+     "O recibo chega por email",
+     "Cada linha é conferida com as regras e os dias trabalhados",
+     "Tudo certo, ou uma nota pronta para os RH"
+    ]
+   }
+  },
+  {
+   "id": "redditcast",
+   "group": "side",
+   "opened": "2026-09",
+   "en": {
+    "name": "Podcast",
+    "desc": "A weekly two-host podcast about the AI and news communities I follow, written and voiced by local models and delivered as a voice note on Monday morning.",
+    "how": [
+     "The week's top posts from the communities I choose",
+     "A local model writes a two-host script",
+     "Voiced at home as one conversation, delivered as a WhatsApp voice note"
+    ],
+    "built": [
+     "Qwen4",
+     "VibeVoice",
+     "Python"
+    ],
+    "runs": "Monday mornings",
+    "short": "Podcast",
+    "tag": "A two-host show about the communities I follow, every Monday.",
+    "flow": [
+     "The week's top posts are collected",
+     "A model writes a two-host script",
+     "It is voiced at home",
+     "A voice note lands on Monday"
+    ]
+   },
+   "pt": {
+    "name": "Podcast",
+    "desc": "Um podcast semanal a duas vozes sobre as comunidades de IA e de notícias que sigo, escrito e narrado por modelos locais e entregue como áudio na segunda de manhã.",
+    "how": [
+     "Os melhores posts da semana das comunidades que escolho",
+     "Um modelo local escreve um guião a duas vozes",
+     "Narrado em casa como uma conversa e entregue como áudio no WhatsApp"
+    ],
+    "built": [
+     "Qwen4",
+     "VibeVoice",
+     "Python"
+    ],
+    "runs": "Segundas de manhã",
+    "short": "Podcast",
+    "tag": "Um programa a duas vozes sobre as comunidades que sigo, todas as segundas.",
+    "flow": [
+     "Recolhe os melhores posts da semana",
+     "Um modelo escreve um guião a duas vozes",
+     "É narrado em casa",
+     "Um áudio chega na segunda"
+    ]
+   }
+  },
+  {
+   "id": "subs",
+   "group": "side",
+   "opened": "2025-09",
+   "en": {
+    "name": "Subtitle translator",
+    "desc": "Gives every series and film on the TV subtitles in European Portuguese by itself: it finds what has none, takes the English ones and translates them with a local model, keeping each series' characters and terms consistent from episode to episode.",
+    "how": [
+     "Every hour it looks for videos on the TV without Portuguese subtitles",
+     "Uses the video's own English subtitles, or finds them online",
+     "Subtitles in, European Portuguese out, in validated batches",
+     "Per-series context: characters, genders and a glossary; a new series is researched first",
+     "Checks every line: timing, leftover English, Brazilian forms, reading speed"
+    ],
+    "built": [
+     "Qwen4",
+     "Python",
+     "Kodi"
+    ],
+    "runs": "Hourly while the PCs are on, or when asked",
+    "short": "Subtitle translator",
+    "tag": "European Portuguese subtitles for everything on the TV.",
+    "flow": [
+     "A video on the TV has no Portuguese subtitles",
+     "English subtitles found and translated",
+     "Each line is checked",
+     "European Portuguese out"
+    ]
+   },
+   "pt": {
+    "name": "Tradutor de legendas",
+    "desc": "Dá legendas em português europeu, sozinho, a todas as séries e filmes da televisão: encontra o que não as tem, vai buscar as inglesas e tradu-las com um modelo local, mantendo as personagens e os termos de cada série coerentes de episódio para episódio.",
+    "how": [
+     "De hora a hora procura vídeos da televisão sem legendas em português",
+     "Usa as legendas inglesas do próprio vídeo, ou encontra-as na internet",
+     "Legendas à entrada, português europeu à saída, em lotes validados",
+     "Contexto por série: personagens, géneros e um glossário; uma série nova é estudada primeiro",
+     "Verifica cada linha: tempos, inglês esquecido, formas do Brasil, velocidade de leitura"
+    ],
+    "built": [
+     "Qwen4",
+     "Python",
+     "Kodi"
+    ],
+    "runs": "De hora a hora com os PCs ligados, ou quando eu pedir",
+    "short": "Tradutor de legendas",
+    "tag": "Legendas em português europeu para tudo o que passa na televisão.",
+    "flow": [
+     "Um vídeo da televisão não tem legendas em português",
+     "Legendas inglesas encontradas e traduzidas",
+     "Cada linha é verificada",
+     "Sai português europeu"
+    ]
+   }
+  },
+  {
+   "id": "personal-hub",
+   "group": "side",
+   "opened": "2026-11",
+   "en": {
+    "name": "Personal dashboard",
+    "desc": "One page per year with my pay, the days I worked and the home bills, month by month and with charts. It asks the other projects for their numbers instead of copying them, and grows one section at a time.",
+    "how": [
+     "Pay and days come from the payslip check",
+     "Electricity from the bills Kaya already reads; water and gas as I add them",
+     "Charts and tables drawn from the same numbers"
+    ],
+    "built": [
+     "Python",
+     "FastAPI",
+     "SQLite",
+     "uPlot"
+    ],
+    "runs": "Always on, at home only",
+    "short": "Personal dashboard",
+    "tag": "Pay, days worked and home bills on one page a year.",
+    "flow": [
+     "Each project keeps its own numbers",
+     "The dashboard asks them when I open it",
+     "One page per year, with charts"
+    ]
+   },
+   "pt": {
+    "name": "Painel pessoal",
+    "desc": "Uma página por ano com o meu ordenado, os dias que trabalhei e as contas da casa, mês a mês e com gráficos. Pede os números aos outros projetos em vez de os copiar, e cresce uma secção de cada vez.",
+    "how": [
+     "Ordenado e dias vêm da verificação dos recibos",
+     "Eletricidade das faturas que o lab já lê; água e gás à medida que os junto",
+     "Gráficos e tabelas desenhados a partir dos mesmos números"
+    ],
+    "built": [
+     "Python",
+     "FastAPI",
+     "SQLite",
+     "uPlot"
+    ],
+    "runs": "Sempre ligado, só em casa",
+    "short": "Painel pessoal",
+    "tag": "Ordenado, dias trabalhados e contas da casa numa página por ano.",
+    "flow": [
+     "Cada projeto guarda os seus números",
+     "O painel pergunta-lhes quando o abro",
+     "Uma página por ano, com gráficos"
+    ]
+   }
+  },
+  {
+   "id": "home-dns",
+   "group": "side",
+   "opened": "2026-12",
+   "en": {
+    "name": "Ad blocker",
+    "desc": "Refuses ads, trackers, pop-ups and known scam sites before a phone or tablet at home even loads them.",
+    "how": [
+     "Looks at the name of each server a page asks for, never at the page",
+     "Community blocklists, refreshed every day",
+     "Counts only: the names people look up are never written to disk"
+    ],
+    "built": [
+     "AdGuard Home",
+     "Docker"
+    ],
+    "runs": "Always on",
+    "short": "Ad blocker",
+    "tag": "Ads and scam sites are stopped before they load.",
+    "flow": [
+     "A page asks for an ad server",
+     "The name is on a blocklist, so it gets no answer",
+     "The page loads without the ad"
+    ]
+   },
+   "pt": {
+    "name": "Bloqueador de anúncios",
+    "desc": "Recusa anúncios, rastreadores, pop-ups e sites de burla conhecidos antes de um telemóvel ou tablet de casa sequer os carregar.",
+    "how": [
+     "Olha para o nome de cada servidor que uma página pede, nunca para a página",
+     "Listas de bloqueio da comunidade, atualizadas todos os dias",
+     "Só contagens: os nomes que as pessoas procuram nunca são escritos em disco"
+    ],
+    "built": [
+     "AdGuard Home",
+     "Docker"
+    ],
+    "runs": "Sempre ligado",
+    "short": "Bloqueador de anúncios",
+    "tag": "Anúncios e sites de burla são travados antes de carregarem.",
+    "flow": [
+     "Uma página pede um servidor de anúncios",
+     "O nome está numa lista de bloqueio e não tem resposta",
+     "A página abre sem o anúncio"
+    ]
+   }
+  }
+ ],
+ "parts": [
+  {
+   "id": "voice",
+   "en": [
+    "Voice",
+    "Hears a voice note and turns it into text, at home."
+   ],
+   "pt": [
+    "Voz",
+    "Ouve um áudio e passa-o a texto, em casa."
+   ],
+   "used": [
+    "kaya",
+    "lab-assistant",
+    "lab-notes",
+    "idea-pipeline",
+    "lab-browser"
+   ]
+  },
+  {
+   "id": "yes",
+   "en": [
+    "My yes",
+    "Shows me exactly what will happen and waits for one word."
+   ],
+   "pt": [
+    "O meu sim",
+    "Mostra-me exatamente o que vai acontecer e espera por uma palavra."
+   ],
+   "used": [
+    "lab-assistant",
+    "lab-browser",
+    "idea-pipeline",
+    "lab-medic"
+   ]
+  },
+  {
+   "id": "model",
+   "en": [
+    "Local model",
+    "One open model at home, shared by everything that needs to think."
+   ],
+   "pt": [
+    "Modelo local",
+    "Um modelo aberto, em casa, partilhado por tudo o que precisa de pensar."
+   ],
+   "used": [
+    "kaya",
+    "lab-assistant",
+    "lab-browser",
+    "idea-pipeline",
+    "lab-medic",
+    "labwatch",
+    "redditcast",
+    "subs"
+   ]
+  },
+  {
+   "id": "mcp",
+   "en": [
+    "Common plug",
+    "Every project offers its tools the same way (MCP), so any agent can use them."
+   ],
+   "pt": [
+    "Ficha comum",
+    "Cada projeto oferece as suas ferramentas da mesma maneira (MCP), por isso qualquer agente as pode usar."
+   ],
+   "used": [
+    "flight-deals",
+    "kaya",
+    "lab-assistant",
+    "lab-browser",
+    "lab-notes",
+    "labwatch",
+    "paywatch",
+    "price-scout",
+    "series-watch"
+   ]
+  },
+  {
+   "id": "browser",
+   "en": [
+    "Real browser",
+    "Opens pages the way a person would (Playwright)."
+   ],
+   "pt": [
+    "Browser a sério",
+    "Abre páginas como uma pessoa abriria (Playwright)."
+   ],
+   "used": [
+    "lab-browser",
+    "lab-medic",
+    "flight-deals",
+    "price-scout",
+    "paywatch"
+   ]
+  }
+ ]
+}
