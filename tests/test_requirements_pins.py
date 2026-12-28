@@ -1,4 +1,4 @@
-"""The requirements.txt pins the nightly lab-audit asked for (2026-10-26, 2026-11-01, 2026-12-18).
+"""The requirements.txt pins the nightly lab-audit asked for (2026-10-26, 2026-11-01, 2026-12-18, 2026-12-28).
 
 Audited packages with CVEs fixed only in newer releases must be pinned at the
 fixed version or carry a floor at it, so a rebuild cannot resolve below it.
@@ -142,17 +142,49 @@ def test_audit_bumps_of_2026_12_late_are_applied(name, fixed):
     )
 
 
+AUDIT_BUMPS_2026_12_END = {
+    "ctranslate2": "4.9.4",
+    "fastapi": "0.168.3",
+    "filelock": "4.7.0",
+    "lxml-html-clean": "0.4.8",
+    "piper-tts": "1.9.2",
+    "python-multipart": "0.0.37",
+    "pyyaml": "6.0.5",
+    "pypdf": "7.2.0",
+    "starlette": "1.11.2",
+    "tqdm": "4.70.2",
+    "urllib3": "2.8.1",
+    "uvicorn": "0.58.0",
+}
+
+
+@pytest.mark.parametrize("name, fixed", sorted(AUDIT_BUMPS_2026_12_END.items()))
+def test_audit_bumps_of_2026_12_end_are_applied(name, fixed):
+    requirement = _requirements().get(name)
+    assert requirement is not None, f"{name} is not pinned in requirements.txt"
+    lowest = _lowest_allowed(requirement)
+    assert lowest is not None, f"{name} has no lower bound"
+    assert lowest >= Version(fixed), (
+        f"{name} may resolve to {lowest}, below the audit-fixed version {fixed}"
+    )
+
+
 def test_pi_gateway_fastapi_follows_the_audit():
     text = (ROOT / "deploy" / "pi" / "requirements.txt").read_text()
     match = re.search(r"^fastapi==([0-9.]+)", text, re.MULTILINE)
     assert match, "the Pi gateway no longer pins fastapi explicitly"
-    assert Version(match.group(1)) >= Version("0.168.0"), (
-        f"the Pi gateway fastapi pin {match.group(1)} is below the audit fix 0.168.0"
+    assert Version(match.group(1)) >= Version("0.168.3"), (
+        f"the Pi gateway fastapi pin {match.group(1)} is below the audit fix 0.168.3"
     )
     uvicorn_match = re.search(r"^uvicorn==([0-9.]+)", text, re.MULTILINE)
     assert uvicorn_match, "the Pi gateway no longer pins uvicorn explicitly"
-    assert Version(uvicorn_match.group(1)) >= Version("0.56.0"), (
-        f"the Pi gateway uvicorn pin {uvicorn_match.group(1)} is below the audit fix 0.56.0"
+    assert Version(uvicorn_match.group(1)) >= Version("0.58.0"), (
+        f"the Pi gateway uvicorn pin {uvicorn_match.group(1)} is below the audit fix 0.58.0"
+    )
+    starlette_match = re.search(r"^starlette>=([0-9.]+)", text, re.MULTILINE)
+    assert starlette_match, "the Pi gateway no longer carries a starlette floor"
+    assert Version(starlette_match.group(1)) >= Version("1.11.2"), (
+        f"the Pi gateway starlette floor {starlette_match.group(1)} is below the audit fix 1.11.2"
     )
 
 
