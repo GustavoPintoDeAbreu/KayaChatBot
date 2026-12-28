@@ -216,6 +216,18 @@ FLOWS: Dict[str, Dict[str, list]] = {
             "Tudo certo, ou uma nota pronta para os RH"
         ]
     },
+    "home-dns": {
+        "en": [
+            "A page asks for an ad server",
+            "The name is on a blocklist, so it gets no answer",
+            "The page loads without the ad"
+        ],
+        "pt": [
+            "Uma página pede um servidor de anúncios",
+            "O nome está numa lista de bloqueio e não tem resposta",
+            "A página abre sem o anúncio"
+        ]
+    },
     "personal-hub": {
         "en": [
             "Each project keeps its own numbers",
