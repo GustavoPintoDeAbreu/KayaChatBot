@@ -5,6 +5,7 @@ chatter the topic filter removed), no rolling summary (model-written, PR #95), n
 web search (the topic is group data), and room for three parts.
 """
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,7 @@ from src.chat import recap, router
 from src.chat.engine import KayaEngine
 from src.data.message_log import MessageLog
 
-BASE = 1797000000
+BASE = int(time.time()) - 3600
 GROUP = "120363000000000001@g.us"
 
 
