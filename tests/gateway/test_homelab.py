@@ -25,6 +25,8 @@ from src.gateway.homelab import (
     WAKE_SENT_UNARMED,
     GAMING_ASK, GAMING_STARTED, GAMING_ALREADY_STOPPING, GAMING_ALREADY_OFF,
     GAMING_FAILED, GAMING_NO_ANSWER, GAMING_DECLINED,
+    GAMING_ALREADY_ON, GAMING_ALREADY_WAKING, GAMING_ON_FAILED, GAMING_ON_NO_ANSWER, GAMING_ONLINE,
+    GAMING_WAKE_SENT, GAMING_WAKE_TIMEOUT, GAMING_WAKE_TIMEOUT_SECONDS,
     SITES_CLOSED, SITES_FAILED, SITES_NO_ANSWER, SITES_OPENED)
 from src.gateway.monitor import PcMonitor, PcState
 
@@ -871,6 +873,65 @@ def test_gamingoff_is_the_owners_only(rig):
     gateway, _, _, sent, _, _ = rig
     result = _post(gateway, _message("g7", "/gamingoff", chat="351911111111@c.us"))
     assert "seq" in result and sent == []
+
+
+# ── /gamingon (2026-12-29): the Pi wakes the gaming PC, then says how it ended ───────────────
+def _pi_wakes(homelab, outcome):
+    async def pause(_seconds):
+        request = homelab._gaming_on_request
+        if outcome is not None and request.exists():
+            request.unlink()
+            request.with_name("gaming-on.result").write_text(outcome + "\n")
+    homelab.pause = pause
+
+
+@pytest.mark.parametrize("outcome, line, kind", [
+    ("sent", GAMING_WAKE_SENT, "gaming-on-sent"),
+    ("already", GAMING_ALREADY_ON, "gaming-on-already"),
+    ("error no such tool", GAMING_ON_FAILED.format(error="no such tool"), "gaming-on-error"),
+    (None, GAMING_ON_NO_ANSWER, "gaming-on-no-answer"),
+])
+def test_gamingon_asks_the_pi_and_says_what_it_did(rig, outcome, line, kind):
+    gateway, _, _, sent, pc, homelab = rig
+    _pi_wakes(homelab, outcome)
+    assert _post(gateway, _message("w1", "/gamingon")) == {"homelab": kind}
+    assert sent[-1][1] == f"{HOMELAB_TAG} " + line and pc.calls == []
+    assert bool(homelab._gaming_waking) is (outcome == "sent")
+
+
+@pytest.mark.parametrize("done, later, line", [
+    ("up", 40, GAMING_ONLINE), ("timeout", 305, GAMING_WAKE_TIMEOUT),
+    (None, GAMING_WAKE_TIMEOUT_SECONDS + 1, GAMING_WAKE_TIMEOUT),
+])
+def test_gamingon_reports_the_end_once(rig, done, later, line):
+    gateway, clock, _, sent, _, homelab = rig
+    homelab._gaming_on_request.with_name("gaming-on.done").write_text("up\n")     # the last time's
+    _pi_wakes(homelab, "sent")
+    _post(gateway, _message("w2", "/gamingon"))
+    homelab.tick()
+    assert len(sent) == 1, "nothing to report yet"
+    assert _post(gateway, _message("w3", "/gamingon")) == {"homelab": "gaming-on-waking"}
+    assert sent[-1][1] == f"{HOMELAB_TAG} " + GAMING_ALREADY_WAKING
+    clock.value += later
+    if done:
+        homelab._gaming_on_request.with_name("gaming-on.done").write_text(done + "\n")
+    homelab.tick()
+    homelab.tick()
+    assert [text for _, text, _ in sent[2:]] == [f"{HOMELAB_TAG} " + line]
+
+
+def test_gamingon_drops_a_pending_gamingoff(rig):
+    gateway, _, _, _, _, homelab = rig
+    _pi_wakes(homelab, "already")
+    _post(gateway, _message("w4", "/gamingoff"))
+    _post(gateway, _message("w5", "/gamingon"))
+    assert "seq" in _post(gateway, _message("w6", "yes")) and not homelab._gaming_request.exists()
+
+
+def test_gamingon_is_the_owners_only(rig):
+    gateway, _, _, sent, _, homelab = rig
+    assert "seq" in _post(gateway, _message("w7", "/gamingon", chat="351911111111@c.us"))
+    assert sent == [] and not homelab._gaming_on_request.exists()
 
 
 # ── /siteson, /sitesoff (2026-12-28): the Pi's night watch opens and closes the public sites ──
