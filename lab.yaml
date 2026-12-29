@@ -50,6 +50,7 @@ commands:
   - {cmd: /homelaboff, where: [dm], who: owner, summary: "desliga o PC quando estiver livre (pede um sim)"}
   - {cmd: /homelabon, where: [dm], who: owner, summary: "liga o PC (Wake-on-LAN) e manda o link da sessão Claude"}
   - {cmd: /homelaboff_bruteforce, where: [dm], who: owner, summary: "desliga o PC já, sem esperar por nada (pede um sim)"}
+  - {cmd: /gamingon, where: [dm], who: owner, summary: "liga o PC de jogos (Wake-on-LAN) e avisa quando estiver ligado"}
   - {cmd: /gamingoff, where: [dm], who: owner, summary: "desliga o PC de jogos (pede um sim)"}
   - {cmd: /siteson, where: [dm], who: owner, summary: "volta a pôr os sites públicos online"}
   - {cmd: /sitesoff, where: [dm], who: owner, summary: "tira os sites públicos da internet (o WhatsApp continua)"}

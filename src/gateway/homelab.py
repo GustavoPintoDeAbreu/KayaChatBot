@@ -1,4 +1,4 @@
-"""The owner's ``/homelaboff``, ``/homelaboff_bruteforce``, ``/homelabon``, ``/homelabcycle``, ``/gamingoff``, ``/siteson``, ``/sitesoff``, ``/homelabrc`` and
+"""The owner's ``/homelaboff``, ``/homelaboff_bruteforce``, ``/homelabon``, ``/homelabcycle``, ``/gamingoff``, ``/gamingon``, ``/siteson``, ``/sitesoff``, ``/homelabrc`` and
 ``/homelabqc`` DMs go to the PC's power listener, not to Kaya.
 
 The GPU PC has no automatic shutdown; Gustavo turns it off by hand, and this
@@ -64,6 +64,12 @@ WAKE_REQUEST_NAME = "pc-wake.request"
 GAMING_REQUEST_NAME = "gaming-off.request"
 GAMING_RESULT_NAME = "gaming-off.result"
 GAMING_RESULT_WAIT_SECONDS = 25
+# /gamingon (2026-12-29): the same hand-over to pi/gaming-on.sh, which sends Wake-on-LAN and answers
+# twice: already | sent | error <detail> at once, then up | timeout in the done file (5 min at most).
+GAMING_ON_REQUEST_NAME = "gaming-on.request"
+GAMING_ON_RESULT_NAME = "gaming-on.result"
+GAMING_ON_DONE_NAME = "gaming-on.done"
+GAMING_WAKE_TIMEOUT_SECONDS = 420.0
 # /siteson and /sitesoff (2026-12-28): lab-audit's night watch on the Pi takes the public sites
 # offline by itself when something looks like a break-in; these put them back, or take them down by
 # hand. Same hand-over as /gamingoff: a request file, then its one-word answer next to it.
@@ -104,6 +110,14 @@ GAMING_ALREADY_OFF = "The gaming PC isn't answering: it's probably already off."
 GAMING_FAILED = "Couldn't turn off the gaming PC ({error})."
 GAMING_NO_ANSWER = "Asked the Pi to turn off the gaming PC; no answer from it yet."
 GAMING_DECLINED = "OK, the gaming PC stays on."
+GAMING_WAKE_SENT = "Wake-on-LAN sent to the gaming PC. I'll tell you when it's up."
+GAMING_ALREADY_ON = "The gaming PC is already on."
+GAMING_ALREADY_WAKING = "Already waking the gaming PC. I'll tell you when it's up."
+GAMING_ONLINE = "The gaming PC is on."
+GAMING_ON_FAILED = "Couldn't wake the gaming PC ({error})."
+GAMING_ON_NO_ANSWER = "Asked the Pi to wake the gaming PC; no answer from it yet."
+GAMING_WAKE_TIMEOUT = ("The gaming PC isn't up after 5 min: press its power button. If it had power and was shut "
+                       "down normally, check its BIOS: PCIE Devices Power On enabled, Deep Sleep disabled.")
 SITES_OPENED = "The public sites are back online."
 SITES_CLOSED = "The public sites are offline. WhatsApp still works. Send /siteson to put them back."
 SITES_FAILED = "That didn't work ({error}). The public sites may not have changed."
@@ -213,6 +227,7 @@ class HomelabPower:
     _pending: Dict[str, float] = field(default_factory=dict)      # chat_id -> asked at
     _pending_bruteforce: Dict[str, float] = field(default_factory=dict)  # chat_id -> asked at
     _pending_gaming: Dict[str, float] = field(default_factory=dict)  # chat_id -> asked at (/gamingoff)
+    _gaming_waking: Dict[str, float] = field(default_factory=dict)   # chat_id -> asked at (/gamingon)
     plug_url: str = ""                                               # the GPU PC's Shelly plug
     plug_status_url: str = ""         # the same plug, read only (/homelabon's standby check)
     _pending_cycle: Dict[str, float] = field(default_factory=dict)   # chat_id -> asked at (/homelabcycle)
@@ -224,6 +239,7 @@ class HomelabPower:
     _send: Optional[Callable[[str, str, Optional[str]], Any]] = None
     _wake_request: Optional[Path] = None
     _gaming_request: Optional[Path] = None
+    _gaming_on_request: Optional[Path] = None
     _now: Callable[[], float] = time.time
     _sudo: Dict[str, Dict[str, Any]] = field(default_factory=dict)  # request id -> request
 
@@ -256,6 +272,7 @@ class HomelabPower:
         self._send = send_text
         self._wake_request = Path(data_dir) / WAKE_REQUEST_NAME
         self._gaming_request = Path(data_dir) / GAMING_REQUEST_NAME
+        self._gaming_on_request = Path(data_dir) / GAMING_ON_REQUEST_NAME
         self._sites_request = Path(data_dir) / SITES_REQUEST_NAME
         self._now = now
 
@@ -291,6 +308,8 @@ class HomelabPower:
             return "on"
         if first == "/gamingoff":
             return "gaming-off"
+        if first == "/gamingon":
+            return "gaming-on"
         if first == "/siteson":
             return "sites-on"
         if first == "/sitesoff":
@@ -348,6 +367,8 @@ class HomelabPower:
             self._pending_gaming[msg.chat_id] = self._now()
             await asyncio.to_thread(self._say, msg.chat_id, GAMING_ASK, msg.message_id)
             return {"homelab": "gaming-asked"}
+        if kind == "gaming-on":
+            return await self._gaming_on(msg)
         if kind == "decline-gaming":
             self._pending_gaming.pop(msg.chat_id, None)
             await asyncio.to_thread(self._say, msg.chat_id, GAMING_DECLINED, msg.message_id)
@@ -640,6 +661,44 @@ class HomelabPower:
         await asyncio.to_thread(self._say, msg.chat_id, line, msg.message_id)
         return {"homelab": f"gaming-{word or 'no-answer'}"}
 
+    async def _gaming_on(self, msg: InboundMessage) -> Dict[str, Any]:
+        """Ask the Pi to wake the gaming PC; ``tick`` reports when it is up (or never came)."""
+        self._pending_gaming.pop(msg.chat_id, None)       # a later "yes" must not turn it off again
+        if self._gaming_waking:
+            self._gaming_waking.setdefault(msg.chat_id, self._now())
+            await asyncio.to_thread(self._say, msg.chat_id, GAMING_ALREADY_WAKING, msg.message_id)
+            return {"homelab": "gaming-on-waking"}
+        result = self._gaming_on_request.with_name(GAMING_ON_RESULT_NAME)
+        try:
+            result.unlink(missing_ok=True)
+            result.with_name(GAMING_ON_DONE_NAME).unlink(missing_ok=True)
+            self._gaming_on_request.write_text(str(self._now()))
+        except OSError as exc:
+            await asyncio.to_thread(self._say, msg.chat_id, GAMING_ON_FAILED.format(error=type(exc).__name__),
+                                    msg.message_id)
+            return {"homelab": "gaming-on-failed"}
+        outcome = await self._wait_result(result)
+        word, _, detail = outcome.partition(" ")
+        line = {"sent": GAMING_WAKE_SENT, "already": GAMING_ALREADY_ON, "": GAMING_ON_NO_ANSWER}.get(
+            word, GAMING_ON_FAILED.format(error=detail or word))
+        await asyncio.to_thread(self._say, msg.chat_id, line, msg.message_id)
+        if word == "sent":
+            self._gaming_waking[msg.chat_id] = self._now()
+        return {"homelab": f"gaming-on-{word or 'no-answer'}"}
+
+    def _gaming_tick(self) -> None:
+        """Tell the chats waiting on /gamingon how it ended."""
+        if not self._gaming_waking:
+            return
+        try:
+            done = self._gaming_on_request.with_name(GAMING_ON_DONE_NAME).read_text().strip()
+        except OSError:
+            done = ""
+        for chat, asked in list(self._gaming_waking.items()):
+            if done or self._now() - asked > GAMING_WAKE_TIMEOUT_SECONDS:
+                del self._gaming_waking[chat]
+                self._say(chat, GAMING_ONLINE if done == "up" else GAMING_WAKE_TIMEOUT)
+
     async def _wait_result(self, result: Path) -> str:
         """What the Pi's side wrote, or "" when nothing came in time."""
         for _ in range(GAMING_RESULT_WAIT_SECONDS):
@@ -875,6 +934,7 @@ class HomelabPower:
     def tick(self) -> List[str]:
         """Expire what is due; returns the chats whose /homelabon wake just came up (``watch``
         announces them with their Claude session)."""
+        self._gaming_tick()
         online = []
         for chat, started in list(self._waking.items()):
             if self._monitor.state is PcState.ONLINE:
