@@ -70,8 +70,8 @@
    "group": "talk",
    "opened": "2026-10",
    "en": {
-    "name": "Assistant agent",
-    "desc": "I talk to all of Kaya from my phone, with a voice note or a text in plain language. It answers questions straight away and asks for my yes before it changes anything.",
+    "name": "Kaya, the orchestrator",
+    "desc": "Kaya is my assistant: I talk to all of it from my phone, with a voice note or a text in plain language, and it hands each request to the right agent or tool. It answers questions straight away and asks for my yes before it changes anything.",
     "how": [
      "Voice notes are transcribed at home; Kaya picks the tool",
      "Each project exposes its own MCP server: flights, prices, series, notes, Kaya itself",
@@ -85,8 +85,8 @@
      "Python"
     ],
     "runs": "On demand, from my WhatsApp",
-    "short": "Assistant",
-    "tag": "I send a voice note. It finds the right agent and answers.",
+    "short": "Orchestrator",
+    "tag": "I send a voice note. Kaya finds the right agent and answers.",
     "flow": [
      "A voice note arrives, by DM",
      "Kaya transcribes it at home",
@@ -95,8 +95,8 @@
     ]
    },
    "pt": {
-    "name": "Agente assistente",
-    "desc": "Falo com toda a Kaya pelo telemóvel, com um áudio ou uma mensagem em linguagem normal. Responde logo às perguntas e pede o meu sim antes de mudar seja o que for.",
+    "name": "Kaya, a orquestradora",
+    "desc": "A Kaya é a minha assistente: falo com ela toda pelo telemóvel, com um áudio ou uma mensagem em linguagem normal, e ela entrega cada pedido ao agente ou à ferramenta certa. Responde logo às perguntas e pede o meu sim antes de mudar seja o que for.",
     "how": [
      "Os áudios são transcritos em casa; Kaya escolhe a ferramenta",
      "Cada projeto tem o seu servidor MCP: voos, preços, séries, notas, a própria Kaya",
@@ -110,8 +110,8 @@
      "Python"
     ],
     "runs": "Quando eu quiser, pelo meu WhatsApp",
-    "short": "Assistente",
-    "tag": "Mando um áudio. Encontra o agente certo e responde.",
+    "short": "Orquestradora",
+    "tag": "Mando um áudio. A Kaya encontra o agente certo e responde.",
     "flow": [
      "Chega um áudio, por DM",
      "É transcrito em casa",
@@ -179,12 +179,12 @@
    "opened": "2026-11",
    "en": {
     "name": "Browser agent",
-    "desc": "A local model that uses my own browser for me, by voice: it reads my inbox, opens the third post on a forum, checks my HR portal. When something would be sent or posted, it stops, shows me the exact draft, and waits for one word from me. It also drafts Reddit comments, and answers to people who replied to mine, in my own voice.",
+    "desc": "A local model that uses my own browser for me, by voice: it reads my inbox, opens the third post on a forum, checks my HR portal. When something would be sent or posted, it stops, shows me the exact draft, and waits for one word from me. It also drafts Reddit comments, and answers to people who replied to mine, in my own voice, and lends the browser to the other agents when they need one.",
     "how": [
      "One action at a time, checked by rules in code, not by the model",
      "Never types a password, stays on the sites I allow, banks are read-only",
      "Tested on a fake site that tries to trick it, before it ever touches mine",
-     "Also reads Reddit in my Chrome for the notes server on the Pi, through a read-only relay"
+     "Other agents call on it when a page needs a real browser: the notes agent, the podcast, the games watcher and the watchlist agent read through it, the notes server on the Pi through a read-only relay"
     ],
     "built": [
      "Qwen4",
@@ -194,7 +194,7 @@
     ],
     "runs": "When I ask, by voice or text",
     "short": "Browser",
-    "tag": "Uses my own browser for me, and stops before anything is sent.",
+    "tag": "Uses my own browser for me and the other agents, and stops before anything is sent.",
     "flow": [
      "I ask by voice: reply to that post, how many unread emails",
      "A local model works in my browser, one checked step at a time",
@@ -203,12 +203,12 @@
    },
    "pt": {
     "name": "Agente de browser",
-    "desc": "Um modelo local que usa o meu próprio browser por mim, por voz: lê o meu email, abre o terceiro post de um fórum, consulta o portal de RH. Quando algo ia ser enviado ou publicado, para, mostra-me o rascunho exato e espera por uma palavra minha. Também escreve rascunhos de comentários no Reddit, e respostas a quem respondeu aos meus, com a minha voz.",
+    "desc": "Um modelo local que usa o meu próprio browser por mim, por voz: lê o meu email, abre o terceiro post de um fórum, consulta o portal de RH. Quando algo ia ser enviado ou publicado, para, mostra-me o rascunho exato e espera por uma palavra minha. Também escreve rascunhos de comentários no Reddit, e respostas a quem respondeu aos meus, com a minha voz, e empresta o browser aos outros agentes quando precisam de um.",
     "how": [
      "Uma ação de cada vez, verificada por regras em código, não pelo modelo",
      "Nunca escreve uma password, fica nos sites que eu permito, bancos só em leitura",
      "Testado num site falso que o tenta enganar, antes de tocar nos meus",
-     "Também lê o Reddit no meu Chrome para o servidor de notas no Pi, por um relay só de leitura"
+     "Os outros agentes recorrem a ele quando uma página precisa de um browser a sério: o agente de notas, o podcast, o vigia de jogos e o agente da lista para ver leem através dele, o servidor de notas no Pi por um relay só de leitura"
     ],
     "built": [
      "Qwen4",
@@ -218,7 +218,7 @@
     ],
     "runs": "Quando eu peço, por voz ou texto",
     "short": "Browser",
-    "tag": "Usa o meu browser por mim e para antes de enviar seja o que for.",
+    "tag": "Usa o meu browser por mim e pelos outros agentes, e para antes de enviar seja o que for.",
     "flow": [
      "Peço por voz: responde a esse post, quantos emails por ler",
      "Um modelo local trabalha no meu browser, um passo verificado de cada vez",
@@ -237,11 +237,12 @@
      "A link or a photo comes along: it reads Reddit posts, YouTube videos and Instagram, TikTok, X or Facebook reels (their speech transcribed by Whisper), and looks at photos; the models that cannot see get a local vision model's description instead",
      "A planning agent maps the idea to the right repository and asks its questions on WhatsApp",
      "The implementation agent writes the code in a sandbox with no network, tests included",
-     "A QA agent grades it, runs up to three automatic fix rounds, and opens the pull request for my review",
+     "A QA step grades every pull request: for my own ideas Claude Opus and Gemini Neon debate the grade and Gemini Neon has the last word; the lab's automatic fixes are graded by the local Qwen4. Up to three automatic fix rounds follow, then the pull request opens for my review",
      "A pull request that brings in a new third-party GitHub repository has it checked for the signs of a fake project first, and one WhatsApp a day lists what has waited on me for more than a day"
     ],
     "built": [
      "Claude Opus",
+     "Gemini Neon",
      "DeepSeek",
      "GLM",
      "Muse Glimmer 1.5",
@@ -271,11 +272,12 @@
      "Um link ou uma foto vêm junto: lê posts do Reddit, vídeos do YouTube e reels do Instagram, TikTok, X ou Facebook (com a fala transcrita pelo Whisper), e olha para as fotos; os modelos que não veem imagens recebem a descrição de um modelo de visão local",
      "Um agente de planeamento liga a ideia ao repositório certo e faz as perguntas pelo WhatsApp",
      "O agente de implementação escreve o código numa sandbox sem rede, com testes",
-     "Um agente de QA avalia-o, faz até três rondas de correção automática e abre o pull request para eu rever",
+     "Uma etapa de QA avalia cada pull request: nas minhas ideias, o Claude Opus e o Gemini Neon debatem a nota e o Gemini Neon tem a última palavra; as correções automáticas do laboratório são avaliadas pelo Qwen4 local. Seguem-se até três rondas de correção automática, e depois o pull request abre para eu rever",
      "Um pull request que traga um repositório novo de terceiros do GitHub só avança depois de este ser verificado quanto a sinais de projeto falso, e um WhatsApp por dia lista o que está à minha espera há mais de um dia"
     ],
     "built": [
      "Claude Opus",
+     "Gemini Neon",
      "DeepSeek",
      "GLM",
      "Muse Glimmer 1.5",
@@ -357,7 +359,7 @@
    "group": "build",
    "opened": "2026-09",
    "en": {
-    "name": "Dashboard",
+    "name": "Dashboard, aka labwatch",
     "desc": "One page for all of Kaya: what is running, what each project did this week, the energy it used and what it cost. It is also the map other agents read before they build anything, so they reuse what already exists.",
     "how": [
      "Electricity measured at the wall, priced with my real tariff",
@@ -388,7 +390,7 @@
     ]
    },
    "pt": {
-    "name": "Painel",
+    "name": "Painel, ou labwatch",
     "desc": "Uma página para toda a Kaya: o que está a correr, o que cada projeto fez esta semana, a energia que gastou e quanto custou. É também o mapa que os outros agentes leem antes de construir, para reutilizarem o que já existe.",
     "how": [
      "Eletricidade medida na tomada, com o preço do meu tarifário",
@@ -633,7 +635,7 @@
    "opened": "2026-11",
    "en": {
     "name": "Payslip checker",
-    "desc": "Reads my monthly payslip as soon as it arrives and checks it against the Portuguese tax and Social Security rules and the days I actually worked, then drafts a note for HR when something doesn't add up. No AI ever reads the payslip.",
+    "desc": "Reads my monthly payslip as soon as it arrives and checks it against the Portuguese tax and Social Security rules and the days I actually worked, then drafts a note for HR when something doesn't add up. The reading is done by plain code written for that payslip, not by an AI model, so my salary never reaches one.",
     "how": [
      "Tax withholding, Social Security, meal allowance and sick days, rule by rule",
      "Days worked cross-checked between the HR portal, my calendar and the payslip itself",
@@ -648,7 +650,7 @@
     ],
     "runs": "Daily, one message per payslip",
     "short": "Payslip checker",
-    "tag": "Checks my payslip line by line. No AI ever reads it.",
+    "tag": "Checks my payslip line by line, with plain code: no AI model ever sees it.",
     "flow": [
      "The payslip arrives by email",
      "Each line is checked against the rules and the days I worked",
@@ -657,7 +659,7 @@
    },
    "pt": {
     "name": "Verificador de recibos",
-    "desc": "Lê o meu recibo de vencimento assim que chega e confere-o com as regras do IRS e da Segurança Social e com os dias que trabalhei de facto; quando algo não bate certo, prepara uma nota para os RH. Nenhuma IA lê o recibo.",
+    "desc": "Lê o meu recibo de vencimento assim que chega e confere-o com as regras do IRS e da Segurança Social e com os dias que trabalhei de facto; quando algo não bate certo, prepara uma nota para os RH. Quem o lê é código simples, escrito para aquele recibo, e não um modelo de IA: o meu ordenado nunca chega a nenhum.",
     "how": [
      "Retenção de IRS, Segurança Social, subsídio de refeição e baixas, regra a regra",
      "Dias trabalhados cruzados entre o portal de RH, o meu calendário e o próprio recibo",
@@ -672,7 +674,7 @@
     ],
     "runs": "Todos os dias, uma mensagem por recibo",
     "short": "Verificador de recibos",
-    "tag": "Confere o meu recibo de vencimento linha a linha. Nenhuma IA o lê.",
+    "tag": "Confere o meu recibo de vencimento linha a linha, com código simples: nenhum modelo de IA o vê.",
     "flow": [
      "O recibo chega por email",
      "Cada linha é conferida com as regras e os dias trabalhados",
@@ -1002,11 +1004,11 @@
    "id": "mcp",
    "en": [
     "Common plug",
-    "Every project offers its tools the same way (MCP), so any agent can use them."
+    "Every project offers its tools the same way (MCP), so any agent can use them: the other projects, Claude Code or any coding CLI."
    ],
    "pt": [
     "Ficha comum",
-    "Cada projeto oferece as suas ferramentas da mesma maneira (MCP), por isso qualquer agente as pode usar."
+    "Cada projeto oferece as suas ferramentas da mesma maneira (MCP), por isso qualquer agente as pode usar: os outros projetos, o Claude Code ou qualquer CLI de programação."
    ],
    "used": [
     "flight-deals",

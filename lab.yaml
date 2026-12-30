@@ -66,6 +66,6 @@ docs:
 public:
   built_with: "Kaya is a Gemma 4 model running on a graphics card in Gustavo's PC, which can look things up in the group's history. A Raspberry Pi 5 keeps the WhatsApp connection alive around the clock and holds messages while the PC sleeps; Kaya also understands voice notes, images and documents, answers with voice when asked, and searches the web for questions about the world."
   stats:
-    - {key: kaya.in.messages, label: "messages Kaya read this week"}
-    - {key: kaya.replies, label: "replies Kaya sent this week"}
-    - {key: kaya.replies.voice, label: "voice replies this week"}
+    - {key: kaya.in.messages, label: "messages read, all time", scope: all}
+    - {key: kaya.replies, label: "replies sent, all time", scope: all}
+    - {key: kaya.replies.voice, label: "voice replies, all time", scope: all}

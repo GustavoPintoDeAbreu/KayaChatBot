@@ -18,7 +18,7 @@ export function line(stat, lang) {
   const n = new Intl.NumberFormat(lang === 'pt' ? 'pt-PT' : 'en', { maximumFractionDigits: 0 }).format(stat.value);
   if (lang === 'pt') return `${n}${stat.pt.startsWith('%') ? '' : ' '}${stat.pt.replace(', desde sempre', ' até agora')}`;
   if (stat.en === 'average idea to pull request, minutes') return `${n} minutes from idea to pull request, on average`;
-  if (stat.en === 'local code Claude graded pass, %') return `${n}% of locally written code passed review`;
+  if (stat.en === 'pull requests passing their final grade, %') return `${n}% of pull requests passed their final grade`;
   return `${n} ${stat.en.replace(', all time', ' so far')}`;
 }
 
