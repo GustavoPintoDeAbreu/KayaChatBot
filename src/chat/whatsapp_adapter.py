@@ -752,6 +752,9 @@ class WhatsAppAdapter:
         # Answers the owner's quoted reply to Kaya's weekly 👤 list (set by the server):
         # ``(text) -> reply``. None leaves those replies to the normal path.
         self.owner_reply_hook: Optional[Callable[[str], str]] = None
+        # Optional async queue fallback when GPU1 is lent (set by the server):
+        # ``(chat_id, reply_to, text, audio_info) -> ack_reply``.
+        self.owner_reply_queue_hook: Optional[Callable[..., str]] = None
         self.maintainer = str(((config.get("chat", {}) or {}).get("maintainer")) or "")
         # chat_id -> recent message unix times, so we know where the verbatim
         # session window begins (used to stop retrieval duplicating it).
@@ -2263,6 +2266,7 @@ class WhatsAppAdapter:
 
     def _owner_list_reply(self, msg: "InboundMessage") -> Optional[Dict[str, Any]]:
         """The owner's answer to the weekly 👤 list, applied in code; None otherwise."""
+        from src.chat.gpu_lock import GpuBusyError
         from src.data.bio_gate import BIO_TAG
 
         if self.owner_reply_hook is None or msg.is_group or msg.from_me:
@@ -2272,14 +2276,45 @@ class WhatsAppAdapter:
         if not self.maintainer or self.resolve_speaker(msg) != self.maintainer:
             return None
         text = msg.text
-        if not text.strip() and msg.media_url and (msg.media_mimetype or "").startswith("audio/") \
-                and self.transcribe is not None:
+        is_audio = (not text.strip() and bool(msg.media_url)
+                    and (msg.media_mimetype or "").startswith("audio/")
+                    and self.transcribe is not None)
+        if is_audio:
+            # While GPU1 is lent, defer voice transcription + apply into the owner DM
+            # queue so neither Whisper nor generation drops with GpuBusyError.
+            if (self.owner_reply_queue_hook is not None and self.enricher is not None
+                    and self.enricher.should_defer()):
+                payload = None
+                if self.fetch_media is not None:
+                    try:
+                        payload = self.fetch_media(msg, 16 * 1024 * 1024)
+                    except Exception as exc:  # noqa: BLE001
+                        logger.warning("weekly list audio download failed: %s", exc)
+                audio_info = {"payload": payload, "url": msg.media_url,
+                              "mimetype": msg.media_mimetype}
+                reply = self.owner_reply_queue_hook(
+                    msg.chat_id, msg.message_id or "", "", audio_info)
+                try:
+                    self.waha_client.send_text(msg.chat_id, reply, reply_to=msg.message_id or None)
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("weekly list queue ack not sent: %s", exc)
+                return {"chat_id": msg.chat_id, "reply": reply,
+                        "command": "bios_queued", "is_group": False}
             # He answers by voice as readily as by text (2026-11-19); never preempt GPU1.
             text = self._media("transcribe", msg.media_url, msg.media_mimetype, urgent=False) or ""
         if not text.strip():
             return None
+        command = "bios"
         try:
             reply = self.owner_reply_hook(text)
+        except GpuBusyError:
+            if self.owner_reply_queue_hook is not None:
+                reply = self.owner_reply_queue_hook(
+                    msg.chat_id, msg.message_id or "", text, None)
+                command = "bios_queued"
+            else:
+                logger.warning("weekly list answer failed: GpuBusyError (no queue hook)")
+                reply = f"{BIO_TAG} That didn't work (GpuBusyError); nothing was changed."
         except Exception as exc:  # noqa: BLE001
             logger.warning("weekly list answer failed: %s", exc)
             reply = f"{BIO_TAG} That didn't work ({type(exc).__name__}); nothing was changed."
@@ -2287,7 +2322,7 @@ class WhatsAppAdapter:
             self.waha_client.send_text(msg.chat_id, reply, reply_to=msg.message_id or None)
         except Exception as exc:  # noqa: BLE001
             logger.warning("weekly list reply not sent: %s", exc)
-        return {"chat_id": msg.chat_id, "reply": reply, "command": "bios", "is_group": False}
+        return {"chat_id": msg.chat_id, "reply": reply, "command": command, "is_group": False}
 
     def handle_reaction(self, event: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """Resolve a 👍/👎 reaction on one of the bot's replies into a feedback dict.

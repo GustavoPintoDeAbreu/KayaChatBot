@@ -108,3 +108,55 @@ def test_his_voice_answer_to_the_list_is_transcribed_first(tmp_path):
     result = adapter.ingest_event(event)
     assert seen == ["o número dois está errado, o resto está certo"]
     assert result["command"] == "bios" and client.sent[-1]["text"].startswith("👤 Done")
+
+
+def test_owner_list_reply_queues_on_gpu_busy_instead_of_dropping(tmp_path):
+    from src.chat.gpu_lock import GpuBusyError
+
+    adapter, client = rig(tmp_path)
+    adapter.maintainer = "Alice"
+    queued = []
+
+    def busy_hook(text):
+        raise GpuBusyError("GPU1 is lent to an idea build")
+
+    adapter.owner_reply_hook = busy_hook
+    adapter.owner_reply_queue_hook = (
+        lambda chat_id, reply_to, text, audio: queued.append((chat_id, reply_to, text, audio))
+        or "👤 GPU1 is busy right now — queued your answer and I'll apply it as soon as it's free."
+    )
+    event = dm_event("1 sim, 2 não")
+    event["payload"]["replyTo"] = {"id": "list-1", "body": "👤 Kaya's weekly check\n\n1. …"}
+    result = adapter.ingest_event(event)
+    assert result["command"] == "bios_queued"
+    assert len(queued) == 1 and queued[0][2] == "1 sim, 2 não" and queued[0][3] is None
+    assert "queued" in client.sent[-1]["text"]
+    assert "GpuBusyError" not in client.sent[-1]["text"]
+
+
+def test_owner_list_voice_reply_defers_while_gpu1_is_lent(tmp_path):
+    adapter, client = rig(tmp_path)
+    adapter.maintainer = "Alice"
+    transcribe_called = []
+    adapter.transcribe = lambda url, mime: transcribe_called.append((url, mime)) or "should not run"
+    adapter.fetch_media = lambda msg, max_bytes: b"OGG-BYTES"
+
+    class _DeferringEnricher:
+        def should_defer(self):
+            return True
+
+    adapter.enricher = _DeferringEnricher()
+    queued = []
+    adapter.owner_reply_hook = lambda text: "👤 Done"
+    adapter.owner_reply_queue_hook = (
+        lambda chat_id, reply_to, text, audio: queued.append((chat_id, reply_to, text, audio))
+        or "👤 GPU1 is busy right now — queued your answer and I'll apply it as soon as it's free."
+    )
+    event = dm_event("")
+    event["payload"].update(media={"url": "http://waha/f.oga", "mimetype": "audio/ogg"})
+    event["payload"]["replyTo"] = {"id": "list-1", "body": "👤 Kaya's weekly check"}
+    result = adapter.ingest_event(event)
+    assert result["command"] == "bios_queued"
+    assert transcribe_called == []
+    assert len(queued) == 1 and queued[0][3]["payload"] == b"OGG-BYTES"
+    assert "queued" in client.sent[-1]["text"]

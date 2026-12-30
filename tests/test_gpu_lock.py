@@ -12,7 +12,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.chat.gpu_lock import gpu_section, get_gpu_lock, reset_gpu_lock, GpuBusyError
+from src.chat.gpu_lock import gpu_section, get_gpu_lock, reset_gpu_lock, run_when_gpu_free, GpuBusyError
 
 
 def _config(max_concurrent=1, acquire_timeout=5.0):
@@ -150,3 +150,54 @@ class TestSingleton:
         first = get_gpu_lock(config)
         reset_gpu_lock()
         assert get_gpu_lock(config) is not first
+
+
+class TestRunWhenGpuFree:
+    def test_waits_for_gpu1_and_retries_race(self):
+        now = [0.0]
+        busy_states = iter([True, True, False, False])
+        waits = []
+        attempts = [0]
+
+        def clock():
+            return now[0]
+
+        def sleep(dt):
+            now[0] += dt
+
+        def fn():
+            attempts[0] += 1
+            if attempts[0] == 1:
+                raise GpuBusyError("raced with a borrower")
+            return "👤 Applied 2 fact(s)."
+
+        result = run_when_gpu_free(
+            lambda: next(busy_states, False),
+            fn,
+            poll_s=5.0,
+            max_wait_s=60.0,
+            on_wait=waits.append,
+            sleep=sleep,
+            clock=clock,
+        )
+        assert result == "👤 Applied 2 fact(s)."
+        assert attempts[0] == 2
+        assert waits == ["lent", "race"]
+        assert now[0] == 15.0
+
+    def test_raises_after_deadline(self):
+        now = [0.0]
+
+        def sleep(dt):
+            now[0] += dt
+
+        with pytest.raises(GpuBusyError):
+            run_when_gpu_free(
+                lambda: True,
+                lambda: "never",
+                poll_s=10.0,
+                max_wait_s=25.0,
+                sleep=sleep,
+                clock=lambda: now[0],
+            )
+        assert now[0] >= 25.0

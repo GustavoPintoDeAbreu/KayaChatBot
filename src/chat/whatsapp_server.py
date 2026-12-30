@@ -30,7 +30,7 @@ from starlette.concurrency import run_in_threadpool
 
 from src.config_loader import load_config
 from src.chat.engine import get_engine, build_system_prompt
-from src.chat.gpu_lock import GpuBusyError, gpu_section
+from src.chat.gpu_lock import GpuBusyError, gpu_section, run_when_gpu_free
 from src.chat.inference_backend import ensure_model_loaded, gpu1_lent
 from src.chat.whatsapp_adapter import PendingReply, WhatsAppAdapter
 from src.chat.relay import BacklogTracker, RelayState, parse_envelope
@@ -749,6 +749,55 @@ def _answer_bio_list(text: str) -> str:
         return apply_answer(BioQueue(queue_file), members, text, limit, generate=_bio_list_generate)
 
 
+def _complete_owner_bio_list(chat_id: str, reply_to: str, text: str, audio=None) -> None:
+    """Wait until GPU1 is free (never preempting), then apply the queued 👤 answer."""
+    from src.data.bio_gate import BIO_TAG
+
+    def _on_wait(reason: str) -> None:
+        if reason == "lent":
+            print("⏳ Owner 👤 reply queued: waiting for GPU1 borrower to finish (no preemption).")
+        else:
+            print("⏳ Owner 👤 reply hit GpuBusyError — staying in queue.")
+
+    def _run_once() -> str:
+        answer_text = text
+        if not answer_text.strip() and audio:
+            answer_text = _fill_audio(
+                {"url": audio.get("url", ""), "mimetype": audio.get("mimetype", "")},
+                audio.get("payload"),
+            ) or ""
+        if not answer_text.strip():
+            return f"{BIO_TAG} Could not transcribe your voice note; nothing was changed."
+        return _answer_bio_list(answer_text)
+
+    try:
+        reply = run_when_gpu_free(
+            lambda: gpu1_lent(config),
+            _run_once,
+            poll_s=OWNER_DM_WAIT_POLL_S,
+            max_wait_s=OWNER_DM_MAX_WAIT_S,
+            on_wait=_on_wait,
+        )
+    except GpuBusyError:
+        print("⚠️  Owner 👤 reply wait timed out after 4h; nothing was changed.")
+        reply = f"{BIO_TAG} Timed out waiting for GPU1; nothing was changed."
+    except Exception as exc:  # noqa: BLE001
+        print(f"⚠️  Queued weekly list answer failed: {exc}")
+        reply = f"{BIO_TAG} That didn't work ({type(exc).__name__}); nothing was changed."
+    try:
+        waha_client.send_text(chat_id, reply, reply_to=reply_to or None)
+    except Exception as exc:  # noqa: BLE001
+        print(f"⚠️  Queued weekly list reply not sent: {exc}")
+
+
+def _queue_owner_bio_list(chat_id: str, reply_to: str, text: str, audio=None) -> str:
+    """Queue a 👤 reply onto ``_owner_dm_executor`` when GPU1 is lent instead of failing."""
+    from src.data.bio_gate import BIO_TAG
+
+    _owner_dm_executor.submit(_complete_owner_bio_list, chat_id, reply_to, text, audio)
+    return f"{BIO_TAG} GPU1 is busy right now — queued your answer and I'll apply it as soon as it's free."
+
+
 def _stale_profile_facts(members_file) -> list:
     """Up to three old job/home/relationship facts for the weekly "Still true?" block."""
     from src.data import fact_meta
@@ -809,6 +858,7 @@ def _start_bio_digest_scheduler() -> None:
             time.sleep(3600)
 
     adapter.owner_reply_hook = _answer_bio_list
+    adapter.owner_reply_queue_hook = _queue_owner_bio_list
     threading.Thread(target=_loop, name="kaya-bio-digest", daemon=True).start()
     print(f"✓ Weekly profile list scheduled (from {hour}:00 Lisbon, every 7 days when something waits)")
 
@@ -1009,19 +1059,35 @@ def _complete_pending(pending: PendingReply, t0: float) -> None:
 def _complete_owner_dm(pending: PendingReply, t0: float) -> None:
     """Wait until GPU1 is free (without evicting or writing kaya_last_active), then reply."""
     global _pending_replies
-    deadline = time.monotonic() + OWNER_DM_MAX_WAIT_S
-    waited = False
-    while gpu1_lent(config):
-        if not waited:
+
+    def _on_wait(reason: str) -> None:
+        if reason == "lent":
             print("⏳ Owner DM queued: waiting for GPU1 borrower to finish (no preemption).")
-            waited = True
-        if time.monotonic() >= deadline:
-            print("⚠️  Owner DM wait timed out after 4h; dropping.")
-            return
-        time.sleep(OWNER_DM_WAIT_POLL_S)
-    with _pending_lock:
-        _pending_replies += 1
-    _complete_pending(pending, t0)
+        else:
+            print("⏳ Owner DM hit GpuBusyError race — staying in queue.")
+
+    def _attempt() -> None:
+        global _pending_replies
+        with _pending_lock:
+            _pending_replies += 1
+        try:
+            _log_interaction_metrics(adapter.complete(pending), t0)
+        finally:
+            with _pending_lock:
+                _pending_replies -= 1
+
+    try:
+        run_when_gpu_free(
+            lambda: gpu1_lent(config),
+            _attempt,
+            poll_s=OWNER_DM_WAIT_POLL_S,
+            max_wait_s=OWNER_DM_MAX_WAIT_S,
+            on_wait=_on_wait,
+        )
+    except GpuBusyError:
+        print("⚠️  Owner DM wait timed out after 4h; dropping.")
+    except Exception as exc:  # noqa: BLE001 — never crash the owner DM worker
+        print(f"⚠️  WhatsApp relay reply error: {exc}")
 
 
 def _check_relay_token(token: str) -> None:
