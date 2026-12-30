@@ -244,8 +244,10 @@
      "Claude Opus",
      "DeepSeek",
      "GLM",
+     "Muse Glimmer 1.5",
      "Qwen4",
-     "Strata",
+     "Basalt-Ampere",
+     "llama.cpp",
      "Qwen3-VL",
      "Whisper",
      "Claude Code",
@@ -276,8 +278,10 @@
      "Claude Opus",
      "DeepSeek",
      "GLM",
+     "Muse Glimmer 1.5",
      "Qwen4",
-     "Strata",
+     "Basalt-Ampere",
+     "llama.cpp",
      "Qwen3-VL",
      "Whisper",
      "Claude Code",
@@ -361,7 +365,7 @@
      "Every model's tokens, local or hosted, and what the same work would cost elsewhere",
      "Maps every project, component and model in an interactive knowledge graph with a grounded Q&A agent that cites only verified nodes, so other agents reuse what already exists",
      "Watches the PC come back by itself after a crash or a freeze, with the graphics cards rested for 30 minutes",
-     "Tests every new local model and inference engine on my own ideas before giving it a job; Qwen4 on Strata runs all everyday builds on one graphics card without borrowing Kaya's card, and scales to a higher-precision build across two cards for deep planning — roughly twice the speed of the older engine",
+     "Tests every new local model and inference engine on my own ideas before giving it a job; Muse Glimmer 1.5 handles coding and deep planning (a single-card Basalt-Ampere build when Kaya needs the second card, scaling to a two-card Q8_0 build with speculative decoding on llama.cpp when both cards are free), while Qwen4 on Basalt-Ampere runs everyday agents",
      "And a lot of other metrics"
     ],
     "built": [
@@ -369,6 +373,7 @@
      "SQLite",
      "uPlot",
      "MCP",
+     "Muse Glimmer 1.5",
      "Qwen4",
      "Python"
     ],
@@ -391,7 +396,7 @@
      "Cada token de cada modelo, local ou na nuvem, e quanto custaria o mesmo trabalho noutro lado",
      "Mapeia cada projeto, componente e modelo num grafo de conhecimento interativo com um agente de perguntas e respostas que só cita nós verificados, para os outros agentes reutilizarem o que já existe",
      "Acompanha o PC a recuperar sozinho de um crash ou de um bloqueio, com as placas gráficas em pausa 30 minutos",
-     "Testa cada modelo local e motor de inferência nas minhas próprias ideias antes de lhe dar trabalho; o Qwen4 em Strata trata das tarefas do dia a dia numa só placa gráfica sem pedir a da Kaya emprestada, e sobe para uma versão de maior precisão em duas placas para planeamento profundo — cerca do dobro da velocidade do motor anterior",
+     "Testa cada modelo local e motor de inferência nas minhas próprias ideias antes de lhe dar trabalho; o Muse Glimmer 1.5 trata de programação e planeamento profundo (numa só placa com Basalt-Ampere quando a Kaya usa a segunda, e em duas placas a Q8_0 com descodificação especulativa em llama.cpp quando ambas estão livres), enquanto o Qwen4 em Basalt-Ampere corre os agentes do dia a dia",
      "E muitas outras métricas"
     ],
     "built": [
@@ -399,6 +404,7 @@
      "SQLite",
      "uPlot",
      "MCP",
+     "Muse Glimmer 1.5",
      "Qwen4",
      "Python"
     ],
