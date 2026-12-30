@@ -787,6 +787,61 @@
    }
   },
   {
+   "id": "watchlist",
+   "group": "side",
+   "opened": "2026-12",
+   "en": {
+    "name": "Watchlist agent",
+    "desc": "Turns the films and series I jot down in my notes into a library on the TV: it finds the right title and the best version, asks me when its rules can't decide, and says in the note itself when one is ready to watch.",
+    "how": [
+     "A new line in my watchlist is matched to the right film or series",
+     "Strict rules pick the version: full HD or better, original audio, season one unless I ask",
+     "Web pages are data, not orders: code reads them; the local model that picks has no tools",
+     "Anything the rules can't settle becomes one question to me on WhatsApp",
+     "Delivered to the TV and checked file by file, then the note says it is ready"
+    ],
+    "built": [
+     "Python",
+     "Qwen4",
+     "Kodi"
+    ],
+    "runs": "Hourly when the watchlist grows; delivers while the PCs are on",
+    "short": "Watchlist",
+    "tag": "What I note down to watch turns up on the TV, ready.",
+    "flow": [
+     "I add a film or series to my watchlist note",
+     "Kaya finds the right title and the best version",
+     "Rules check the pick; doubts come to me as a question",
+     "It lands on the TV, and the note says it is ready"
+    ]
+   },
+   "pt": {
+    "name": "Agente da lista para ver",
+    "desc": "Transforma os filmes e séries que aponto nas notas numa biblioteca na televisão: encontra o título certo e a melhor versão, pergunta-me quando as regras não chegam para decidir, e avisa na própria nota quando já se pode ver.",
+    "how": [
+     "Cada linha nova da lista é associada ao filme ou à série certa",
+     "Regras rígidas escolhem a versão: full HD ou melhor, áudio original, só a primeira temporada se não pedir mais",
+     "As páginas da web são dados, não ordens: é o código que as lê; o modelo local que escolhe não tem ferramentas",
+     "O que as regras não resolvem passa a ser uma pergunta para mim no WhatsApp",
+     "Entregue na televisão e verificado ficheiro a ficheiro; depois a nota diz que já se pode ver"
+    ],
+    "built": [
+     "Python",
+     "Qwen4",
+     "Kodi"
+    ],
+    "runs": "De hora a hora quando a lista cresce; entrega com os PCs ligados",
+    "short": "Lista para ver",
+    "tag": "O que aponto para ver aparece na televisão, pronto a ver.",
+    "flow": [
+     "Junto um filme ou uma série à minha lista para ver",
+     "Kaya encontra o título certo e a melhor versão",
+     "As regras confirmam a escolha; as dúvidas chegam-me como pergunta",
+     "Fica na televisão, e a nota diz que já se pode ver"
+    ]
+   }
+  },
+  {
    "id": "personal-hub",
    "group": "side",
    "opened": "2026-11",
@@ -939,7 +994,8 @@
     "lab-medic",
     "labwatch",
     "redditcast",
-    "subs"
+    "subs",
+    "watchlist"
    ]
   },
   {

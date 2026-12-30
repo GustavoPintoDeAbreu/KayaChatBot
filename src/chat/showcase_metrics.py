@@ -216,6 +216,20 @@ FLOWS: Dict[str, Dict[str, list]] = {
             "Tudo certo, ou uma nota pronta para os RH"
         ]
     },
+    "watchlist": {
+        "en": [
+            "I add a film or series to my watchlist note",
+            "Kaya finds the right title and the best version",
+            "Rules check the pick; doubts come to me as a question",
+            "It lands on the TV, and the note says it is ready"
+        ],
+        "pt": [
+            "Junto um filme ou uma série à minha lista para ver",
+            "Kaya encontra o título certo e a melhor versão",
+            "As regras confirmam a escolha; as dúvidas chegam-me como pergunta",
+            "Fica na televisão, e a nota diz que já se pode ver"
+        ]
+    },
     "home-dns": {
         "en": [
             "A page asks for an ad server",
