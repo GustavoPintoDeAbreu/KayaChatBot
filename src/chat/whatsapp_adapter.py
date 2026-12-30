@@ -2266,7 +2266,6 @@ class WhatsAppAdapter:
 
     def _owner_list_reply(self, msg: "InboundMessage") -> Optional[Dict[str, Any]]:
         """The owner's answer to the weekly 👤 list, applied in code; None otherwise."""
-        from src.chat.gpu_lock import GpuBusyError
         from src.data.bio_gate import BIO_TAG
 
         if self.owner_reply_hook is None or msg.is_group or msg.from_me:
@@ -2307,17 +2306,16 @@ class WhatsAppAdapter:
         command = "bios"
         try:
             reply = self.owner_reply_hook(text)
-        except GpuBusyError:
-            if self.owner_reply_queue_hook is not None:
+        except Exception as exc:  # noqa: BLE001
+            # Match by class name so the adapter stays decoupled from PC-only gpu_lock
+            # (the Pi gateway image bundles whatsapp_adapter without gpu_lock).
+            if self.owner_reply_queue_hook is not None and type(exc).__name__ == "GpuBusyError":
                 reply = self.owner_reply_queue_hook(
                     msg.chat_id, msg.message_id or "", text, None)
                 command = "bios_queued"
             else:
-                logger.warning("weekly list answer failed: GpuBusyError (no queue hook)")
-                reply = f"{BIO_TAG} That didn't work (GpuBusyError); nothing was changed."
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("weekly list answer failed: %s", exc)
-            reply = f"{BIO_TAG} That didn't work ({type(exc).__name__}); nothing was changed."
+                logger.warning("weekly list answer failed: %s", exc)
+                reply = f"{BIO_TAG} That didn't work ({type(exc).__name__}); nothing was changed."
         try:
             self.waha_client.send_text(msg.chat_id, reply, reply_to=msg.message_id or None)
         except Exception as exc:  # noqa: BLE001
