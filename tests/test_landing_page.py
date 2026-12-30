@@ -412,7 +412,7 @@ def test_every_project_has_details_in_both_languages(landing):
 
 def test_how_it_fits_names_the_orchestrator_and_two_outcomes(landing):
     assert landing.count('class="outcome outcome-product"') == 2
-    assert "the orchestrator" in landing and "o orquestrador" in landing
+    assert "the orchestrator" in landing and "a orquestradora" in landing
     for label in ("App usage", "Development", "Usar as apps", "Desenvolvimento"):
         assert label in landing, label
     assert "Notes and ideas take their shape" not in landing

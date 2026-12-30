@@ -43,16 +43,27 @@
     return kept;
   }
 
+  // A percentage fills against 100; the counts in the same card fill against the largest count,
+  // so a 90 % pass rate never looks half empty next to 236 ideas.
+  function isPercent(row) {
+    return /%/.test(row.en || '');
+  }
+
+  function fillOf(row, max) {
+    if (isPercent(row)) return Math.max(0, Math.min(1, row.value / 100));
+    return max > 0 ? row.value / max : 0;
+  }
+
   function appendMeters(card, stats, language) {
     var max = 0;
-    stats.forEach(function (row) { if (row.value > max) max = row.value; });
+    stats.forEach(function (row) { if (!isPercent(row) && row.value > max) max = row.value; });
     var list = element('ul', 'meters');
     stats.forEach(function (row) {
       var line = element('li', 'meter');
       line.appendChild(element('span', 'meter-label', language === 'pt' ? row.pt : row.en));
       var track = element('span', 'meter-track');
       var fill = element('span', 'meter-fill');
-      fill.style.setProperty('--v', String(max > 0 ? row.value / max : 0));
+      fill.style.setProperty('--v', String(fillOf(row, max)));
       track.appendChild(fill);
       line.appendChild(track);
       line.appendChild(element('b', '', formatValue(language, row.value)));

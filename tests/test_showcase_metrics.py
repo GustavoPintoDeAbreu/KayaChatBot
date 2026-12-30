@@ -20,13 +20,21 @@ EXPECTED_STAT_LABELS_PT = {
     "notes added, all time": "notas adicionadas, desde sempre",
     "ideas sent, all time": "ideias enviadas, desde sempre",
     "average idea to pull request, minutes": "minutos em média da ideia ao pull request",
-    "local code Claude graded pass, %": "% de código local aprovado pelo Claude",
+    "pull requests passing their final grade, %": "% de pull requests aprovados na avaliação final",
     "fixes shipped by the medic, all time": "correções enviadas pelo médico, desde sempre",
+    "fixes proposed by the medic, all time": "correções propostas pelo médico, desde sempre",
     "subtitle files translated, all time": "ficheiros de legendas traduzidos, desde sempre",
+    "episodes given Portuguese subtitles, all time": "episódios legendados em português, desde sempre",
+    "films given Portuguese subtitles, all time": "filmes legendados em português, desde sempre",
     "items followed": "artigos seguidos",
-    "messages Kaya read this week": "mensagens que Kaya leu esta semana",
-    "replies Kaya sent this week": "respostas que Kaya enviou esta semana",
-    "voice replies this week": "respostas por voz esta semana",
+    "shop offers compared this week": "ofertas de lojas comparadas esta semana",
+    "messages read, all time": "mensagens lidas, desde sempre",
+    "replies sent, all time": "respostas enviadas, desde sempre",
+    "voice replies, all time": "respostas por voz, desde sempre",
+    "requests handled, all time": "pedidos tratados, desde sempre",
+    "voice notes heard, all time": "áudios ouvidos, desde sempre",
+    "ads and trackers blocked, all time": "anúncios e rastreadores bloqueados, desde sempre",
+    "ad close-clicks saved (a guess: 1 per 10 blocked)": "cliques a fechar anúncios poupados (palpite: 1 por cada 10 bloqueios)",
     "episodes made this week": "episódios feitos esta semana",
     "episodes generated, all time": "episódios feitos, desde sempre",
     "price sweeps this week": "pesquisas de preços esta semana",
@@ -74,18 +82,32 @@ def test_build_view_maps_feed_products_to_landing_ids_and_localises():
     payload = {
         "lab": {"stats": {"electricity_kwh_this_week": 41.5}},
         "products": [
-            {"name": "Kaya", "stats": [{"label": "replies Kaya sent this week", "value": 12}]},
+            {"name": "Kaya", "stats": [{"label": "replies sent, all time", "value": 12, "scope": "all"}]},
             {"name": "labwatch", "stats": []},
         ],
     }
     view = showcase_metrics.build_view(payload)
     assert view["products"]["kaya"]["stats"] == [
-        {"en": "replies Kaya sent this week",
-         "pt": "respostas que Kaya enviou esta semana",
+        {"en": "replies sent, all time",
+         "pt": "respostas enviadas, desde sempre",
          "value": 12,
-         "scope": "week"}
+         "scope": "all"}
     ]
     assert "labwatch" not in view["products"]
+
+
+def test_every_feed_name_lands_on_a_card_of_the_page():
+    """2026-12-30: the subtitle translator's entry was written the wrong way round (feed name as
+    the key), so its counters never reached its card. Keys are the page's project ids, values the
+    feed's product names."""
+    payload = {"products": [{"name": feed, "stats": [{"label": "x", "value": 1}]}
+                            for feed in showcase_metrics.PROJECT_FEED_NAMES.values()]}
+    view = showcase_metrics.build_view(payload)
+    assert set(view["products"]) == set(showcase_metrics.PROJECT_FEED_NAMES)
+    assert set(showcase_metrics.PROJECT_FEED_NAMES) <= set(showcase_metrics.FLOWS) | {"labwatch"}
+    assert showcase_metrics.FEED_NAME_TO_PROJECT["Subtitle translator"] == "subs"
+    assert showcase_metrics.FEED_NAME_TO_PROJECT["lab-assistant"] == "lab-assistant"
+    assert showcase_metrics.FEED_NAME_TO_PROJECT["lab-infra"] == "home-dns"
 
 
 def test_lab_wide_totals_never_stand_in_for_a_project():

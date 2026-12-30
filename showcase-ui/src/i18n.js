@@ -31,6 +31,7 @@ export const strings = {
       ['Private by default', "My friends' messages, photos and voice notes are processed at home and are never sent to a cloud AI."],
       ['Agents propose, a person approves', 'Anything that writes, merges or deploys waits for my yes.'],
       ['Measured, not assumed', 'Changes to the group chat are checked against a test set before they go live.'],
+      ['Open to any agent', 'WhatsApp is how I talk to it, but every service also speaks MCP, so Claude Code or any coding CLI, from any provider, can use it, and the services use each other the same way.'],
     ],
     offer: 'full-stack websites, data architecture for companies, hardware and IoT projects, multilingual and cross-platform products',
     portrait: {
@@ -87,6 +88,7 @@ export const strings = {
       ['Privado por defeito', 'As mensagens, fotos e áudios dos meus amigos são processados em casa e nunca vão para uma IA na nuvem.'],
       ['Os agentes propõem, uma pessoa aprova', 'Tudo o que escreve, junta ou publica espera pelo meu sim.'],
       ['Medido, não assumido', 'As mudanças ao chat do grupo passam por um conjunto de testes antes de irem para o ar.'],
+      ['Aberto a qualquer agente', 'O WhatsApp é por onde falo com ele, mas todos os serviços também falam MCP, por isso o Claude Code ou qualquer CLI de programação, de qualquer fornecedor, os pode usar, e os serviços usam-se uns aos outros da mesma forma.'],
     ],
     offer: 'sites full-stack, arquitetura de dados para empresas, projetos de hardware e IoT, produtos em várias línguas e plataformas',
     portrait: {
