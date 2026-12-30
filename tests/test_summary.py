@@ -53,7 +53,7 @@ def _settle(writer, chat_id="c1", timeout=5.0):
     """Wait for the worker to finish, without asserting on timing."""
     deadline = time.time() + timeout
     while time.time() < deadline:
-        if writer.store.summary_for(chat_id):
+        if writer.store.summary_for(chat_id) and chat_id not in writer._pending:
             return True
         time.sleep(0.02)
     return False
