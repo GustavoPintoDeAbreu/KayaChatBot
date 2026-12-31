@@ -431,7 +431,7 @@
     "name": "Flights watcher",
     "desc": "Watches return fares from Lisbon, short and long haul, and sends one message a day when something is genuinely cheap.",
     "how": [
-     "Airline sites and a meta-search, short and long haul",
+     "Short haul from airline sites and a meta-search, long haul from a meta-search",
      "Remembers what each trip usually costs and flags the outliers",
      "Long haul only on holiday windows, in each destination's good season"
     ],
@@ -456,7 +456,7 @@
     "name": "Vigia de voos",
     "desc": "Vigia os preços de ida e volta a partir de Lisboa, curto e longo curso, e manda uma mensagem por dia quando há algo mesmo barato.",
     "how": [
-     "Sites das companhias e um meta-buscador, curto e longo curso",
+     "Curto curso em sites das companhias e num meta-buscador, longo curso num meta-buscador",
      "Lembra-se de quanto cada viagem costuma custar e assinala as exceções",
      "Longo curso só em janelas de feriados, na boa época de cada destino"
     ],

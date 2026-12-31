@@ -469,3 +469,13 @@ def test_the_cards_say_what_the_projects_do(landing):
     assert "banter, a fact, a roast or a debate" in landing
     assert "brincadeira, facto, roast ou debate" in landing
 
+
+def test_the_flights_card_says_where_each_haul_comes_from(landing):
+    """Long haul stopped reading airline sites on 2026-12-27; short haul still does."""
+    for stale in ("Airline sites and a meta-search, short and long haul",
+                  "Sites das companhias e um meta-buscador, curto e longo curso"):
+        assert stale not in landing, stale
+    for once in ("<li>Short haul from airline sites and a meta-search, long haul from a meta-search</li>",
+                 "<li>Curto curso em sites das companhias e num meta-buscador, longo curso num meta-buscador</li>"):
+        assert landing.count(once) == 1, once
+
