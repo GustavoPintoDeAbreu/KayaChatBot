@@ -6,7 +6,7 @@
    "opened": "2025-12",
    "en": {
     "name": "Friends agent",
-    "desc": "A member of my friends' WhatsApp group that never interrupts. It reads along, remembers years of conversation and answers when someone calls it: by text or by voice, about a photo, a voice note or a shared document. The group's messages never leave home.",
+    "desc": "A member of my friends' WhatsApp group that never interrupts. It reads along, remembers years of conversation and answers when someone calls it: by text or by voice, about a photo, a voice note or a shared document. The group's messages stay home; only a question that needs the web, and names no member, goes out to a search service.",
     "how": [
      "Answers when named or replied to; sorts each message into banter, a fact, a roast or a debate",
      "Counts who talks most, sends the most stickers or stays up latest, straight from the history: the model plans what to count, even a stat nobody listed, and code counts it, so it only says numbers it counted",
@@ -36,7 +36,7 @@
    },
    "pt": {
     "name": "Agente dos amigos",
-    "desc": "Um membro do grupo de WhatsApp dos meus amigos que nunca se intromete. Lê tudo, lembra-se de anos de conversa e responde quando o chamam: por texto ou por voz, sobre uma foto, um áudio ou um documento partilhado. As mensagens do grupo nunca saem de casa.",
+    "desc": "Um membro do grupo de WhatsApp dos meus amigos que nunca se intromete. Lê tudo, lembra-se de anos de conversa e responde quando o chamam: por texto ou por voz, sobre uma foto, um áudio ou um documento partilhado. As mensagens do grupo ficam em casa; só uma pergunta que precise da web, e que não nomeie ninguém do grupo, vai a um serviço de pesquisa.",
     "how": [
      "Responde quando a chamam ou lhe respondem; classifica cada mensagem: brincadeira, facto, roast ou debate",
      "Conta quem fala mais, quem manda mais stickers ou quem fica acordado até mais tarde, a partir do histórico: o modelo decide o que contar, até uma estatística que ninguém listou, e o código conta, por isso só diz números que contou",
@@ -84,7 +84,7 @@
      "MCP",
      "Python"
     ],
-    "runs": "On demand, from my WhatsApp",
+    "runs": "On demand, from my WhatsApp, plus a daily check of my follow-ups",
     "short": "Orchestrator",
     "tag": "I send a voice note. Kaya finds the right agent and answers.",
     "flow": [
@@ -109,7 +109,7 @@
      "MCP",
      "Python"
     ],
-    "runs": "Quando eu quiser, pelo meu WhatsApp",
+    "runs": "Quando eu quiser, pelo meu WhatsApp, mais uma verificação diária dos lembretes que pedi",
     "short": "Orquestradora",
     "tag": "Mando um áudio. A Kaya encontra o agente certo e responde.",
     "flow": [
@@ -863,7 +863,7 @@
      "SQLite",
      "uPlot"
     ],
-    "runs": "Always on, at home only",
+    "runs": "Always on, at home and over my private network",
     "short": "Personal dashboard",
     "tag": "Pay, days worked and home bills on one page a year.",
     "flow": [
@@ -886,7 +886,7 @@
      "SQLite",
      "uPlot"
     ],
-    "runs": "Sempre ligado, só em casa",
+    "runs": "Sempre ligado, em casa e pela minha rede privada",
     "short": "Painel pessoal",
     "tag": "Ordenado, dias trabalhados e contas da casa numa página por ano.",
     "flow": [

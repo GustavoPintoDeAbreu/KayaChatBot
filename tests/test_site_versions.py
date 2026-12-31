@@ -5,6 +5,8 @@ infrastructure details, no hidden projects, and nothing loaded from another site
 import hashlib
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -128,3 +130,74 @@ def test_ui_page_knows_only_the_versions():
     assert static_assets.ui_page(UI, "../landing") is None
     assert static_assets.asset_path(UI, "build.json") is None
     assert static_assets.asset_path(UI, "metro.html") is None
+
+
+def _unescaped(script: str) -> str:
+    return re.sub(r"\\x([0-9a-fA-F]{2})|\\u([0-9a-fA-F]{4})",
+                  lambda match: chr(int(match.group(1) or match.group(2), 16)), script)
+
+
+def test_no_version_keeps_the_outdated_claims():
+    stale = ("never leave home", "Nothing leaves home", "nunca saem de casa",
+             "Nada sai de casa", "at home only", "só em casa")
+    texts = [(path.name, path.read_text(encoding="utf-8")) for path in sorted(UI.glob("*.html"))]
+    texts += [(path.name, path.read_text(encoding="utf-8")) for path in sorted(UI.glob("*.js"))]
+    texts += [("kaya.json", _data()), ("i18n.js", (SOURCE / "src" / "i18n.js").read_text(encoding="utf-8"))]
+    for name, text in texts:
+        decoded = _unescaped(text)
+        for claim in stale:
+            assert claim not in decoded, (name, claim)
+        if name.endswith(".js"):
+            assert 'runs:"On demand, from my WhatsApp"' not in decoded, name
+            assert 'runs:"Quando eu quiser, pelo meu WhatsApp"' not in decoded, name
+
+
+def test_the_versions_say_when_the_projects_run():
+    for version in ("portrait", "metro"):
+        en = _page(version, "en")
+        assert "On demand, from my WhatsApp, plus a daily check of my follow-ups" in en, version
+        assert "Always on, at home and over my private network" in en, version
+        pt = _page(version, "pt")
+        assert "Quando eu quiser, pelo meu WhatsApp, mais uma verificação diária dos lembretes que pedi" in pt, version
+        assert "Sempre ligado, em casa e pela minha rede privada" in pt, version
+
+
+def test_portrait_carries_the_corrected_friends_texts():
+    en = _page("portrait", "en")
+    assert "messages stay home; only a question that needs the web, and names no member, goes out to a search service." in en
+    assert "Only a question that needs the web, and names no member, leaves home." in en
+    pt = _page("portrait", "pt")
+    assert "ficam em casa; só uma pergunta que precise da web, e que não nomeie ninguém do grupo, vai a um serviço de pesquisa." in pt
+    assert "Só sai de casa uma pergunta que precise da web e que não nomeie ninguém do grupo." in pt
+
+
+def test_every_script_carries_the_corrected_texts():
+    scripts = sorted(UI.glob("*.js"))
+    assert len(scripts) == 3
+    corrected = (
+        "messages stay home; only a question that needs the web, and names no member, goes out to a search service.",
+        "ficam em casa; só uma pergunta que precise da web, e que não nomeie ninguém do grupo, vai a um serviço de pesquisa.",
+        "Only a question that needs the web, and names no member, leaves home.",
+        "Só sai de casa uma pergunta que precise da web e que não nomeie ninguém do grupo.",
+        "On demand, from my WhatsApp, plus a daily check of my follow-ups",
+        "Quando eu quiser, pelo meu WhatsApp, mais uma verificação diária dos lembretes que pedi",
+        "Always on, at home and over my private network",
+        "Sempre ligado, em casa e pela minha rede privada",
+    )
+    for path in scripts:
+        decoded = _unescaped(path.read_text(encoding="utf-8"))
+        for text in corrected:
+            assert text in decoded, (path.name, text)
+
+
+def test_the_built_scripts_parse(tmp_path):
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("no node on this machine to syntax-check the scripts")
+    scripts = sorted(UI.glob("*.js"))
+    assert len(scripts) == 3
+    for path in scripts:
+        copy = tmp_path / f"{path.stem}.mjs"
+        copy.write_bytes(path.read_bytes())
+        result = subprocess.run([node, "--check", str(copy)], capture_output=True)
+        assert result.returncode == 0, (path.name, result.stderr.decode())

@@ -452,3 +452,20 @@ def test_the_wordmark_is_drawn_per_language(landing):
         for name in ("kg", "wg", "glow"):
             assert landing.count(f'id="{name}-{lang}"') == 1
 
+
+def test_the_cards_say_what_the_projects_do(landing):
+    """The weekly site check on 2026-12-30 found these card claims out of date."""
+    for stale in ("never leave home", "nunca saem de casa", "at home only", "só em casa"):
+        assert stale not in landing, stale
+    for once in (
+        "messages stay home; only a question that needs the web, and names no member, goes out to a search service.",
+        "ficam em casa; só uma pergunta que precise da web, e que não nomeie ninguém do grupo, vai a um serviço de pesquisa.",
+        '<p class="runs">On demand, from my WhatsApp, plus a daily check of my follow-ups</p>',
+        '<p class="runs">Quando eu quiser, pelo meu WhatsApp, mais uma verificação diária dos lembretes que pedi</p>',
+        '<p class="runs">Always on, at home and over my private network</p>',
+        '<p class="runs">Sempre ligado, em casa e pela minha rede privada</p>',
+    ):
+        assert landing.count(once) == 1, once
+    assert "banter, a fact, a roast or a debate" in landing
+    assert "brincadeira, facto, roast ou debate" in landing
+
