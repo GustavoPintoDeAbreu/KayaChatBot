@@ -190,6 +190,29 @@ def test_every_script_carries_the_corrected_texts():
             assert text in decoded, (path.name, text)
 
 
+def test_every_version_says_where_each_haul_comes_from():
+    stale = ("Airline sites and a meta-search, short and long haul",
+             "Sites das companhias e um meta-buscador, curto e longo curso")
+    english = "Short haul from airline sites and a meta-search, long haul from a meta-search"
+    portuguese = "Curto curso em sites das companhias e num meta-buscador, longo curso num meta-buscador"
+    scripts = sorted(UI.glob("*.js"))
+    assert len(scripts) == 3
+    html_files = sorted(UI.glob("*.html"))
+    assert len(html_files) == 6
+    flights = next(p for p in json.loads(_data())["projects"] if p["id"] == "flight-deals")
+    assert flights["en"]["how"][0] == english
+    assert flights["pt"]["how"][0] == portuguese
+    texts = [(path.name, _unescaped(path.read_text(encoding="utf-8"))) for path in scripts]
+    for name, text in texts:
+        assert english in text and portuguese in text, name
+    texts.append(("kaya.json", _data()))
+    texts += [(path.name, path.read_text(encoding="utf-8")) for path in html_files]
+    for name, text in texts:
+        assert not [claim for claim in stale if claim in text], name
+    assert f"<li>{english}</li>" in _page("portrait", "en")
+    assert f"<li>{portuguese}</li>" in _page("portrait", "pt")
+
+
 def test_the_built_scripts_parse(tmp_path):
     node = shutil.which("node")
     if node is None:
