@@ -120,7 +120,7 @@ def build() -> dict:
          "used": ["lab-assistant", "lab-browser", "idea-pipeline", "lab-medic"]},
         {"id": "model", "en": ["Local model", "One open model at home, shared by everything that needs to think."],
          "pt": ["Modelo local", "Um modelo aberto, em casa, partilhado por tudo o que precisa de pensar."],
-         "used": uses("Qwen4", "Gemma 4")},
+         "used": uses("Qwen4", "Gemma 4", "Muse Glimmer 1.5")},
         {"id": "mcp", "en": ["Common plug", "Every project offers its tools the same way (MCP), so any agent can use them: the other projects, Claude Code or any coding CLI."],
          "pt": ["Ficha comum", "Cada projeto oferece as suas ferramentas da mesma maneira (MCP), por isso qualquer agente as pode usar: os outros projetos, o Claude Code ou qualquer CLI de programação."],
          "used": sorted(set(uses("MCP") + ["flight-deals", "price-scout", "kaya"]))},
