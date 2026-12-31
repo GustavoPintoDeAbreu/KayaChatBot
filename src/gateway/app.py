@@ -378,7 +378,14 @@ class Gateway:
         if kind == "echo":
             return {"idea": "echo"}
         images, missing = await self._idea_images(msg)
-        if await self.idea_tap.forward(msg, images, missing):
+        audio, mime, audio_missing = b"", "", False
+        if AssistantTap.is_voice(msg):
+            try:
+                audio, mime = await self._fetch_media(msg.media_url)
+            except Exception as exc:  # noqa: BLE001 - it still goes, the pipeline asks for it again
+                logger.warning("idea: voice note %s not fetched: %s", msg.message_id, exc)
+            audio_missing = not audio
+        if await self.idea_tap.forward(msg, images, missing, audio, mime, audio_missing):
             return {"idea": "forwarded"}
         if self.idea_tap.should_warn(msg):
             await asyncio.to_thread(self._send_text, msg.chat_id, IDEA_OFFLINE_TEXT, msg.message_id)

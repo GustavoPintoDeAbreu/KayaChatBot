@@ -22,6 +22,10 @@ Photos (2026-11-24): a photo sent with a ``/idea`` caption, or an earlier photo 
 replies to (found in the journal, where Kaya's messages keep their media for a week), goes along
 as ``images`` (base64, at most ``MAX_IMAGES``). The pipeline shows them to Claude, or has the local
 vision model describe them for a planner that cannot see.
+
+Voice notes (2026-12-31): a voice note that replies to a ``💡[idea-N]`` message goes along as
+``audio_b64``, and the pipeline transcribes it. Before that only its (empty) text went, so a spoken
+answer got the help text back. ``audio_missing`` says the recording could not be fetched.
 """
 from __future__ import annotations
 
@@ -88,8 +92,9 @@ class IdeaTap:
         return None
 
     def payload(self, msg: InboundMessage, images: Sequence[Tuple[bytes, str]] = (),
-                missing: int = 0) -> Dict[str, Any]:
-        """What the inbox stores: enough to answer, plus the idea's photos."""
+                missing: int = 0, audio: bytes = b"", mime: str = "",
+                audio_missing: bool = False) -> Dict[str, Any]:
+        """What the inbox stores: enough to answer, plus the idea's photos or voice note."""
         body = {"message_id": msg.message_id, "chat_id": msg.chat_id,
                 "sender": _phone_from_alt(msg.sender_phone) or _phone_from_alt(msg.sender_id),
                 "text": msg.text, "quoted_text": msg.quoted_text,
@@ -99,15 +104,21 @@ class IdeaTap:
                               for data, mime in list(images)[:MAX_IMAGES]]
         if missing:
             body["images_missing"] = missing
+        if audio:
+            body["audio_b64"] = base64.b64encode(audio).decode("ascii")
+            body["audio_mime"] = mime or msg.media_mimetype
+        if audio_missing:
+            body["audio_missing"] = True
         return body
 
     async def forward(self, msg: InboundMessage, images: Sequence[Tuple[bytes, str]] = (),
-                      missing: int = 0) -> bool:
+                      missing: int = 0, audio: bytes = b"", mime: str = "",
+                      audio_missing: bool = False) -> bool:
         """POST the message to the inbox. False when the inbox did not take it."""
         headers = {"X-Idea-Token": self.token} if self.token else {}
         try:
-            status = await (self.post or _http_post)(f"{self.inbox_url}/ingest",
-                                                     self.payload(msg, images, missing), headers)
+            body = self.payload(msg, images, missing, audio, mime, audio_missing)
+            status = await (self.post or _http_post)(f"{self.inbox_url}/ingest", body, headers)
         except (httpx.HTTPError, OSError) as exc:
             logger.warning("idea inbox unreachable for %s: %s", msg.message_id, exc)
             return False

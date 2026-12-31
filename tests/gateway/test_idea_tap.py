@@ -202,3 +202,42 @@ def test_idea_replying_to_an_earlier_photo_brings_it_from_the_journal(rig):
     assert _post(gateway, event) == {"idea": "forwarded"}
     import base64
     assert inbox.received[0][1]["images"] == [{"b64": base64.b64encode(b"PNGDATA").decode(), "mime": "image/png"}]
+
+
+def _voice(message_id, *, quoted=None):
+    event = _message(message_id, "", quoted=quoted)
+    event["payload"].update({"hasMedia": True, "media": {"url": "http://waha:3000/api/files/v.oga",
+                                                         "mimetype": "audio/ogg; codecs=opus"}})
+    return event
+
+
+def test_a_spoken_answer_to_a_pipeline_question_brings_its_recording(rig):
+    """2026-12-31: only the (empty) text went along, so his answer to idea 243 got the help text."""
+    import base64
+    gateway, inbox, _ = rig
+    async def fetch(url):
+        return b"OggS-voice", "audio/ogg"
+    gateway._fetch_media = fetch
+    assert _post(gateway, _voice("v1", quoted="💡[idea-243] Questions: ...")) == {"idea": "forwarded"}
+    body = inbox.received[0][1]
+    assert base64.b64decode(body["audio_b64"]) == b"OggS-voice" and body["audio_mime"] == "audio/ogg"
+    assert "audio_missing" not in body and "images" not in body
+
+
+def test_a_recording_that_cannot_be_fetched_is_said_not_fatal(rig):
+    gateway, inbox, _ = rig
+    async def fetch(url):
+        raise OSError("gone")
+    gateway._fetch_media = fetch
+    assert _post(gateway, _voice("v2", quoted="💡[idea-243] Questions: ...")) == {"idea": "forwarded"}
+    body = inbox.received[0][1]
+    assert body["audio_missing"] is True and "audio_b64" not in body
+
+
+def test_a_voice_note_that_quotes_nothing_is_not_an_idea(rig):
+    gateway, inbox, _ = rig
+    async def fetch(url):
+        return b"OggS-voice", "audio/ogg"
+    gateway._fetch_media = fetch
+    _post(gateway, _voice("v3"))
+    assert not inbox.received
